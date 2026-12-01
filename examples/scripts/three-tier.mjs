@@ -30,7 +30,9 @@ async function samplesFor(name, cloud) {
     throw new Error(`${name}: output not cached; run npm run calibrate:all first`);
   };
   const backend = {
-    spec: { browser: config.local, judge: null, extension: 'extension' },
+    // The same cache namespace as the calibration: shared/extension.mjs loads the extension only
+    // when WEBAI_EXTENSION is set.
+    spec: { browser: config.local, judge: null, extension: process.env.WEBAI_EXTENSION ? 'extension' : null },
     info: async () => ({ runner: 'classifier-api' }),
     availability: notCached,
     prepare: notCached,

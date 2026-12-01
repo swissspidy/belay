@@ -1,7 +1,7 @@
 import { defineConfig } from '@swissspidy/belay-calibrate';
 import { exampleCloud } from '../shared/cloud.mjs';
 import { webaiBrowser } from '../shared/extension.mjs';
-import { context, redactEmails, triageSchema } from './task.mjs';
+import { LOCAL_BACKEND, context, redactEmails, triageSchema } from './task.mjs';
 
 // Claude: the most accurate cloud on this task.
 const cloud = exampleCloud({ data: new URL('./examples.jsonl', import.meta.url), redact: redactEmails }, { prefer: 'claude' });
@@ -12,7 +12,7 @@ export default defineConfig({
       schema: triageSchema,
       context,
       // Chrome's DecisionModel, scoring the options with Gemini Nano (ADR 0010).
-      local: { runner: 'classifier-api', options: { backend: 'language-model' } },
+      local: { runner: 'classifier-api', options: { backend: LOCAL_BACKEND } },
       cloud: cloud.runner,
       redact: redactEmails,
       models: { local: 'Gemini Nano (Chrome DecisionModel, language-model backend, CPU)', cloud: cloud.model },

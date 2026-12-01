@@ -42,7 +42,7 @@ npm install && npm run build      # from the repository root
 # (it reports "unavailable" on some GPUs in Chrome 158–159; see ADR 0010):
 export BELAY_FORCE_CPU=1          # 16 GB RAM, 4 cores; the calibrations here ran with 15 GB
 export BELAY_CHROME=/opt/google/chrome/google-chrome   # Google Chrome; Chrome for Testing has no Gemini Nano
-# Pass --headed to `belay calibrate` (under xvfb-run on a server).
+# Gemini Nano runs headed: pass --headed as below (and use xvfb-run on a server).
 # The earlier calibrations used Laya through the WebAI Studio extension instead
 # (https://github.com/etiennenoel/web-ai.studio/tree/master/extension, npm run package):
 # export WEBAI_EXTENSION=/path/to/web-ai.studio/extension/release, and drop `backend` from the configs.
@@ -54,9 +54,9 @@ export JEV_API_KEY=…               # TypeSafe AI's Jev (TYPESAFE_API_KEY works
 # …otherwise the reference labels (a perfect cloud, an upper bound; see below):
 export BELAY_CLOUD=reference
 
-npm run calibrate:triage --workspace examples       # or calibrate:moderation, :intent, :extraction
-npm run calibrate:all --workspace examples          # every task against every cloud
-node scripts/calibrate-all.mjs --cloud gemini       # (in examples/) only one cloud
+npm run calibrate:triage --workspace examples -- --headed   # or calibrate:moderation, :intent, :extraction
+npm run calibrate:all --workspace examples -- --headed      # every task against every cloud
+node scripts/calibrate-all.mjs --cloud gemini --headed   # (in examples/) only one cloud
 ```
 
 Each example uses the cloud that suited it best: Claude for ticket triage and event extraction

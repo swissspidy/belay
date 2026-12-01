@@ -201,9 +201,10 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
   </p>
   <p>
     Content moderation was harder for it (67.7% on its own): the cascade kept half the comments on
-    device in front of Jev, 1.7 points below Jev alone. Against Claude it gained 5.0 points (81.0%
-    vs 76.0%) and cut the bill by 65%: among the 213 comments it kept, it was right where Claude was
-    wrong 51 times and the other way round 31 times. Against Gemini 4 Neon it gained 3.7 points
+    device in front of Jev, 1.7 points below Jev alone. Against Claude it gained 5.0 points on
+    held-out data (81.0% vs 76.0%) and cut the bill by 65%. Fitted on all 300 comments, the cascade
+    kept 213 on device; among those, Gemini Nano was right where Claude was wrong 51 times and the
+    other way round 31 times. Against Gemini 4 Neon it gained 3.7 points
     (82.0% vs 78.3%) and cut the bill by 61%. Both LLMs read "toxic" more strictly than these labels
     (see 6), and Gemini Nano reads it more like they do.
   </p>
@@ -324,10 +325,11 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
   </p>
   <ul>
     <li><strong>Gemini Nano was sure of more, Laya of the right things.</strong> On triage, Gemini
-      Nano kept 91% of messages on device and Laya 53%. Among the 262 messages Nano kept, it and
-      Claude were right and wrong on exactly the same ones. Among the 141 Laya kept, Laya was right
-      on 10 that Claude got wrong, and on none the other way round. So the Laya cascade beat Claude
-      by 3.0 points, and the Gemini Nano one fell 1.7 points short of it, at a fifth of the cost.</li>
+      Nano kept 91% of messages on device on held-out data and Laya 53%. Fitted on all 300
+      messages, Gemini Nano kept 262, and on those it and Claude were right and wrong on exactly the
+      same ones. Laya kept 141, and was right on 10 that Claude got wrong and on none the other way
+      round. Held out, the Laya cascade beat Claude by 3.0 points, and the Gemini Nano one fell 1.7
+      points short of it, at a fifth of the cost.</li>
     <li><strong>A local model adds accuracy only where it disagrees with the cloud, and is right.</strong>
       Gemini Nano's mistakes on triage looked like Claude's; Laya's didn't. On moderation against
       Claude it was the other way round: Gemini Nano gained 5.0 points over Claude and Laya 0.7,

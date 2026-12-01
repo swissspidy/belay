@@ -21,7 +21,10 @@ const cache = await OutputCache.open(`${dir}.belay-cache/event-extraction.output
 const notCached = async () => {
   throw new Error('output not cached: run npm run calibrate:extraction first');
 };
-const backend = { spec: { browser: config.local, judge: config.judge, extension: 'extension' }, info: async () => ({ runner: 'prompt-api' }), availability: notCached, prepare: notCached, run: notCached, close: async () => {} };
+// The same cache namespace as the calibration: shared/extension.mjs loads the extension only when
+// WEBAI_EXTENSION is set.
+const extension = process.env.WEBAI_EXTENSION ? 'extension' : null;
+const backend = { spec: { browser: config.local, judge: config.judge, extension }, info: async () => ({ runner: 'prompt-api' }), availability: notCached, prepare: notCached, run: notCached, close: async () => {} };
 // Replay only: a cloud runner that rejects, so a cache miss can never become a paid request.
 const cloud = { id: config.cloud.id, run: notCached };
 const { samples, cached } = await evaluate({ name: 'event-extraction', config: { ...config, cloud }, dataset, backend, cache, cloudRetries: 0, log: () => {} });

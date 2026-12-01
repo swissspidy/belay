@@ -24,16 +24,22 @@ export const triageSchema = {
 };
 
 /**
+ * The DecisionModel backend this task is calibrated with. A calibration's threshold only holds for
+ * scores from the same backend, so the app and `belay.config.mjs` both use this (ADR 0010).
+ */
+export const LOCAL_BACKEND = 'language-model';
+
+/**
  * The app side: create the task once and call `run()` per message.
  *
- * @param {{ cloud: import('@swissspidy/belay-core').CloudRunner, calibration?: string | object, onEvent?: (e: unknown) => void }} options
+ * @param {{ cloud: import('@swissspidy/belay-core').CloudRunner, calibration?: string | object, backend?: string, onEvent?: (e: unknown) => void }} options
  */
-export function createTriage({ cloud, calibration = '/belay.calibration.json', onEvent }) {
+export function createTriage({ cloud, calibration = '/belay.calibration.json', backend = LOCAL_BACKEND, onEvent }) {
   return task({
     name: 'ticket-triage',
     schema: triageSchema,
     context,
-    local: classifierApi(),
+    local: classifierApi({ backend }),
     cloud,
     calibration,
     threshold: 0.9, // fallback if the calibration file cannot be loaded
