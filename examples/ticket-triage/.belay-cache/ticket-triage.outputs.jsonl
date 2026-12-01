@@ -3319,3 +3319,5 @@
 {"key":"6adc6e9757837c862c27b022682a4c68","output":{"value":{"value":"shipping"},"usage":[{"model":"gemini-3.8-flash","inputTokens":127,"outputTokens":6,"cacheReadInputTokens":0}]}}
 {"key":"a900edb4c9b6db1356a70806b603d883","output":{"value":{"value":"shipping"},"usage":[{"model":"gemini-3.8-flash","inputTokens":131,"outputTokens":6,"cacheReadInputTokens":0}]}}
 {"key":"0d9b648f8d63e5d2977b7fe165646ea0","output":{"value":{"value":"feedback"},"usage":[{"model":"gemini-3.8-flash","inputTokens":131,"outputTokens":80,"cacheReadInputTokens":0}]}}
+{"key":"54897c61114b4e568561cfb168a085a4","output":{"value":{"value":"order"},"usage":[{"model":"gemini-3.8-flash","inputTokens":125,"outputTokens":6,"cacheReadInputTokens":0}]}}
+{"key":"86bb1ebf8699e942e27be498fb4eacdd","output":{"value":{"value":"billing"},"usage":[{"model":"gemini-3.8-flash","inputTokens":133,"outputTokens":70,"cacheReadInputTokens":0}]}}
