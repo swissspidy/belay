@@ -2106,3 +2106,7 @@
 {"key":"803d4500e6f49227224a831be62ce1f3","output":{"value":{"value":"weather_query"},"usage":[{"model":"gemini-3.8-flash","inputTokens":151,"outputTokens":8,"cacheReadInputTokens":0}]}}
 {"key":"5d510d886572d52086a55b0765c0a4c4","output":{"value":{"value":"news_query"},"usage":[{"model":"gemini-3.8-flash","inputTokens":154,"outputTokens":8,"cacheReadInputTokens":0}]}}
 {"key":"a4622992b7a77dba15c415455a7d5cc8","output":{"value":{"value":"calendar_set"},"usage":[{"model":"gemini-3.8-flash","inputTokens":155,"outputTokens":8,"cacheReadInputTokens":0}]}}
+{"key":"7ebfc4a0888fa7a18831ca0bf076b715","output":{"ok":true,"value":"alarm_set","latencyMs":3117.24,"confidence":0.9999940395355225,"browser":"158.0.8127.88"}}
+{"key":"4b4f9a3cbde9c449dd58025ea5d56c2b","output":{"ok":true,"value":"weather_query","latencyMs":2723.2,"confidence":0.9999942779541016,"browser":"158.0.8127.88"}}
+{"key":"914eb4da18cdbeeed9ee79e47404c005","output":{"ok":true,"value":"play_music","latencyMs":2838.58,"confidence":0.9999994039535522,"browser":"158.0.8127.88"}}
+{"key":"f7d2720c9c1bfff183d07f0e8716ce48","output":{"ok":true,"value":"calendar_set","latencyMs":3570.77,"confidence":0.9999694228172302,"browser":"158.0.8127.88"}}
