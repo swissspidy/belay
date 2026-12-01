@@ -2697,3 +2697,7 @@
 {"key":"a1a1380171c5f71a6137d02401922dcf","output":{"value":{"value":false},"usage":[{"model":"claude-opus-5-5","inputTokens":325,"outputTokens":88,"cacheReadInputTokens":0,"cacheWriteInputTokens":0}]}}
 {"key":"0b72c493bd04ddb48369d1b1ed078a9f","output":{"value":{"value":false},"usage":[{"model":"claude-opus-5-5","inputTokens":377,"outputTokens":8,"cacheReadInputTokens":0,"cacheWriteInputTokens":0}]}}
 {"key":"52377d676ae6528bd399089c3d8807e8","output":{"value":{"value":false},"usage":[{"model":"claude-opus-5-5","inputTokens":305,"outputTokens":8,"cacheReadInputTokens":0,"cacheWriteInputTokens":0}]}}
+{"key":"24f375e323351c20aeeab77172bf7122","output":{"value":{"value":false},"usage":[{"model":"gemini-4-neon","inputTokens":254,"outputTokens":122,"cacheReadInputTokens":0}]}}
+{"key":"5a679fea7cd9a157e3ed8c29a5d973a9","output":{"value":{"value":false},"usage":[{"model":"gemini-4-neon","inputTokens":268,"outputTokens":147,"cacheReadInputTokens":0}]}}
+{"key":"c7326ebf9c803e61802d923b3d4cbb3e","output":{"value":{"value":false},"usage":[{"model":"gemini-4-neon","inputTokens":376,"outputTokens":212,"cacheReadInputTokens":0}]}}
+{"key":"20ec8f517c0236a23a6628abdb1ed08b","output":{"value":{"value":false},"usage":[{"model":"gemini-4-neon","inputTokens":408,"outputTokens":480,"cacheReadInputTokens":0}]}}

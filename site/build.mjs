@@ -26,7 +26,7 @@ const TASKS = {
 };
 const CLOUDS = {
   claude: 'Claude Opus 5.5',
-  gemini: 'Gemini 3.8 Flash',
+  gemini: 'Gemini 4 Neon',
   jev: 'Jev 1.13',
   'jev-claude': 'Jev → Claude',
 };

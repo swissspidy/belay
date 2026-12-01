@@ -41,12 +41,13 @@ export const claudePrices = {
 
 /**
  * Standard (not batch or flex) paid-tier prices in USD per million tokens, from
- * https://ai.google.dev/gemini-api/docs/pricing (checked 2026-10-08). These are Gemini 3.8 Flash's
- * prices through December 31, 2026; from January 1, 2027 they double ($1.50 / $7.50, cache $0.15).
- * Output includes thinking tokens.
+ * https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-01). Output includes thinking tokens.
+ * Gemini 4 Neon has no announced price change. Gemini 3.8 Flash, which the earlier calibrations
+ * used, doubles from January 1, 2027 ($1.50 / $7.50, cache $0.15).
  * @type {import('@swissspidy/belay-core').PriceTable}
  */
 export const geminiPrices = {
+  'gemini-4-neon': { input: 3, output: 15, cacheRead: 0.15 },
   'gemini-3.8-flash': { input: 0.75, output: 3.75, cacheRead: 0.075 },
 };
 
@@ -110,7 +111,7 @@ function claudeUsage(response, requestedModel) {
  * Gemini through the Gemini API's REST endpoint, with the answer constrained to the JSON Schema.
  * Thinking is set to "low", like Claude's effort: classification needs little reasoning.
  */
-export function geminiCloud({ model = 'gemini-3.8-flash', thinkingLevel = 'low' } = {}) {
+export function geminiCloud({ model = 'gemini-4-neon', thinkingLevel = 'low' } = {}) {
   const apiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   return cloudAdapter(
@@ -228,7 +229,7 @@ export function referenceCloud({ data, redact = (s) => s }) {
 
 const CLOUDS = {
   claude: { keys: ['ANTHROPIC_API_KEY'], runner: () => claudeCloud(), model: 'claude-opus-5-5', prices: claudePrices },
-  gemini: { keys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'], runner: () => geminiCloud(), model: 'gemini-3.8-flash', prices: geminiPrices },
+  gemini: { keys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'], runner: () => geminiCloud(), model: 'gemini-4-neon', prices: geminiPrices },
   jev: { keys: ['JEV_API_KEY', 'TYPESAFE_API_KEY'], runner: () => jevCloud(), model: 'jev-1.13.0', prices: jevPrices },
   'jev-claude': {
     keys: ['ANTHROPIC_API_KEY'],
