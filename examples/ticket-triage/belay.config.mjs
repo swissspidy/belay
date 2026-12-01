@@ -11,10 +11,11 @@ export default defineConfig({
     'ticket-triage': {
       schema: triageSchema,
       context,
-      local: { runner: 'classifier-api' },
+      // Chrome's DecisionModel, scoring the options with Gemini Nano (ADR 0010).
+      local: { runner: 'classifier-api', options: { backend: 'language-model' } },
       cloud: cloud.runner,
       redact: redactEmails,
-      models: { local: 'Laya multilingual, 256 tokens (WebAI Studio extension)', cloud: cloud.model },
+      models: { local: 'Gemini Nano (Chrome DecisionModel, language-model backend, CPU)', cloud: cloud.model },
       // The most accurate threshold. The report's held-out (cross-validated) accuracy checks that
       // the gain over the cloud is not just fitted to these examples.
       target: 'max',
