@@ -62,8 +62,8 @@ node scripts/calibrate-all.mjs --cloud gemini       # (in examples/) only one cl
 Each example uses the cloud that suited it best: Claude for ticket triage and event extraction
 (Jev can't produce structured output), Jev for content moderation, and Jev → Claude
 (`jevThenClaude()`: Claude only where Jev's confidence is below 0.8) for intent detection. Gemini
-3.8 Flash is compared on every task; it is about 9× cheaper than Claude Opus 5.5 here and, for
-extraction, within a point of its accuracy. `BELAY_CLOUD=claude|gemini|jev|jev-claude|reference` overrides it; without
+4 Neon is compared on every task; it costs 1.1–2.3× as much as Claude Opus 5.5 here, because it
+writes more output tokens per answer. `BELAY_CLOUD=claude|gemini|jev|jev-claude|reference` overrides it; without
 credentials for an example's cloud, the reference labels stand in.
 
 Each script runs `belay calibrate` inside the example's directory. That directory then holds

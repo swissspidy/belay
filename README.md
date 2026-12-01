@@ -51,12 +51,12 @@ the classification tasks, and the Prompt API with a DecisionModel judge for extr
 | [Event extraction](https://swissspidy.github.io/belay/reports/event-extraction/belay-report.html) | Claude Opus 5.5 | 69.2%, $4,034 | 67.1%, $3,697 | 8% |
 
 The [findings](https://swissspidy.github.io/belay/) compare every task against Claude Opus 5.5,
-Gemini 3.8 Flash and Jev 1.13, and explain the results. In short: Gemini Nano answers most
-classification runs on the device, so the cascade cuts the cloud bill by 50–90% within two points of
-the cloud's accuracy. It beat the cloud only on moderation against Claude (81.0% vs 76.0%). For
-extraction, no judge could tell Gemini Nano's right answers from its wrong ones well enough. The
-Gemini 3.8 Flash comparisons for triage, moderation and intents still use the earlier Laya
-calibrations.
+Gemini 4 Neon and Jev 1.13, and explain the results. In short: Gemini Nano answers most
+classification runs on the device, so the cascade cuts the cloud bill by 50–97% within two points of
+the cloud's accuracy. It beat the cloud on moderation against Claude (81.0% vs 76.0%) and Neon
+(82.0% vs 78.3%). For extraction, no judge could tell Gemini Nano's right answers from its wrong
+ones well enough. An earlier round with Laya, an open model, gained accuracy on more tasks and
+saved less; the findings compare the two.
 
 [![Calibration report for ticket triage](docs/images/ticket-triage-report.png)](https://swissspidy.github.io/belay/reports/ticket-triage/belay-report.html)
 

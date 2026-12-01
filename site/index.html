@@ -151,13 +151,14 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
       On ticket triage, Gemini Nano in front of Claude Opus 5.5 answered 91% of messages on the
       device and cut Claude's bill by 91%, at 93.0% held-out accuracy against 94.7% for Claude alone.</li>
     <li><strong>A cascade beats the cloud only when the local model is right where the cloud is wrong.</strong>
-      With Gemini Nano that happened on content moderation against Claude (81.0% vs 76.0%). Laya,
+      With Gemini Nano that happened on content moderation against Claude (81.0% vs 76.0%) and
+      Gemini 4 Neon (82.0% vs 78.3%). Laya,
       a model no more accurate on its own, did it on triage and moderation against every cloud,
       because its confident answers were the ones Claude got wrong. <a href="#laya">Details</a>.</li>
     <li><strong>Calibrate against the cloud's accuracy, not a fixed number.</strong> A 95% target let
       the cascade trade accuracy for savings on a task where the cloud reached 99%.</li>
     <li><strong>Which cloud model you escalate to matters as much as the cascade.</strong> The same
-      classification cost $15, $172 or $1,690 per million runs, depending on the model.</li>
+      classification cost $15, $1,690 or $3,872 per million runs, depending on the model.</li>
     <li><strong>A local model that learns from the cloud's answers takes over narrow tasks.</strong>
       Starting from nothing, it answered 86% of 1,500 support messages on the device at 99.7%
       accuracy, and it kept escalating where it couldn't tell. <a href="#learning">Details</a> ·
@@ -182,8 +183,7 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
   <p class="caption">
     The cost axis is logarithmic and shared; each task has its own accuracy axis. Intent
     detection's Jev → Claude chain is in the table below. Jev answers choice and yes/no questions
-    only, so it has no event-extraction point. Gemini 3.8 Flash is not yet re-calibrated with
-    Gemini Nano for the classification tasks. With 300 examples (240 for extraction), one
+    only, so it has no event-extraction point. With 300 examples (240 for extraction), one
     percentage point is three examples (2.4).
   </p>
 </div>
@@ -203,8 +203,9 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
     Content moderation was harder for it (67.7% on its own): the cascade kept half the comments on
     device in front of Jev, 1.7 points below Jev alone. Against Claude it gained 5.0 points (81.0%
     vs 76.0%) and cut the bill by 65%: among the 213 comments it kept, it was right where Claude was
-    wrong 51 times and the other way round 31 times. Claude reads "toxic" more strictly than these
-    labels (see 6), and Gemini Nano reads it more like they do.
+    wrong 51 times and the other way round 31 times. Against Gemini 4 Neon it gained 3.7 points
+    (82.0% vs 78.3%) and cut the bill by 61%. Both LLMs read "toxic" more strictly than these labels
+    (see 6), and Gemini Nano reads it more like they do.
   </p>
 
   <h3>2. Calibrate against the cloud, not against a number</h3>
@@ -223,12 +224,14 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
   </p>
   <ul>
     <li><strong>Claude Opus 5.5</strong>: $1,690–$2,299. The most accurate on ticket triage (94.7%).</li>
-    <li><strong>Gemini 3.8 Flash</strong>: $172–$230, about 9× cheaper than Opus at the same
-      accuracy on moderation and intents, 2.6 points behind on triage.</li>
+    <li><strong>Gemini 4 Neon</strong>: $2,545–$3,872, the most expensive here, although its list
+      prices per token are lower than Claude's. Even at its low thinking level it wrote 90–196
+      output tokens per answer, thinking included, against Claude's 13–17. 0.7 points behind Claude
+      on triage, 2.3 ahead on moderation, level on intents.</li>
     <li><strong>Jev 1.13</strong> (<a href="https://typesafe.ai">TypeSafe AI</a>), a classification
       model that answers typed questions with probabilities instead of generating text: $15–$20,
       about 100× cheaper than Opus, and the closest to the moderation labels (84.3% against 76.0%
-      for both LLMs).</li>
+      for Claude and 78.3% for Neon).</li>
   </ul>
   <p>
     Because Jev reports its own confidence, it can be a cascade tier too. For intent detection, Jev
@@ -254,7 +257,7 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
     Belay also runs generation tasks: an on-device LLM writes structured output, and a judge model
     scores it. We extracted a calendar event (name, date, time, person, place) from 240 voice-assistant
     requests with Gemini Nano through Chrome's Prompt API. Nano got 49.2% fully right, Claude
-    69.2% and Gemini 3.8 Flash 67.5% (the annotations are somewhat noisy, which caps everyone).
+    69.2% and Gemini 4 Neon 67.9% (the annotations are somewhat noisy, which caps everyone).
   </p>
   <p>The hard part was knowing <em>which</em> of Nano's answers to trust:</p>
   <ul>
@@ -273,9 +276,10 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
     The verbatim, Jev and self-consistency results come from the earlier run (Chrome 154).
   </p>
   <p>
-    For this task, a cheaper cloud model saves more than the cascade: Gemini 3.8 Flash cost $294
-    per million runs against $4,034 for Claude, within two points of its accuracy. Gemma 4 in
-    Chrome is the next local model to try; it needs a GPU, which our test machine didn't have.
+    Neither cloud is cheap for this task: $4,034 per million runs for Claude and $5,274 for Gemini 4
+    Neon, and the cascade kept only 6–8% on device in front of either. Jev answers choice and
+    yes/no questions only, so it can't extract. Gemma 4 in Chrome is the next local model to try;
+    it needs a GPU, which our test machine didn't have.
   </p>
 
   <h3>6. The labels are not the truth either</h3>
@@ -283,8 +287,9 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
     On content moderation (Civil Comments), Claude called 87 of 300 comments toxic; the labels say
     150. The dataset counts a comment as toxic when half its raters did, which includes sharp but
     civil criticism. Both LLMs read "rude enough to make someone leave the discussion" as a stricter
-    bar and scored 76.0%. Jev, a classifier, matched the labels better. Gemini also declined one
-    comment outright (<code>PROHIBITED_CONTENT</code>), which counts as a cloud error. A calibration
+    bar: Claude scored 76.0% and Gemini 4 Neon 78.3%. Jev, a classifier, matched the labels better.
+    (Gemini 3.8 Flash, in the earlier round, declined one comment outright as
+    <code>PROHIBITED_CONTENT</code>; Neon answered all of them.) A calibration
     measures agreement with <em>your</em> labels, so write the task's question to match them.
   </p>
 
@@ -422,13 +427,13 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
       through the Prompt API for extraction. Headed under Xvfb, driven by <code>belay calibrate</code>.
       The earlier round used Laya (<a href="https://huggingface.co/convaiinnovations/laya">convaiinnovations/laya</a>,
       Apache-2.0) through the WebAI Studio extension, and Gemini Nano in Chrome 154 for extraction.</li>
-    <li><strong>Cloud models.</strong> Claude Opus 5.5 (effort low), Gemini 3.8 Flash (thinking low),
+    <li><strong>Cloud models.</strong> Claude Opus 5.5 (effort low), Gemini 4 Neon (thinking low),
       both with the answer constrained to a JSON Schema, and Jev 1.13 with typed choice and yes/no
       questions.</li>
     <li><strong>Cost.</strong> Each call is priced from the token usage the API reported, at list
-      prices: Claude $4 / $20 per million input / output tokens; Gemini 3.8 Flash $0.75 / $3.75
-      (its price through 2026; it doubles on January 1, 2027); Jev $0.042 per million input tokens,
-      output free. Checked September 29 and October 8, 2026.</li>
+      prices: Claude $4 / $20 per million input / output tokens; Gemini 4 Neon $3 / $15, thinking
+      tokens billed as output; Jev $0.042 per million input tokens, output free. Checked September
+      29 and December 1, 2026. The earlier round compared Gemini 3.8 Flash instead.</li>
     <li><strong>Threshold.</strong> The most accurate threshold (<code>target: 'max'</code>), ties to
       the one that keeps the most runs on device.</li>
     <li><strong>Held out.</strong> Thresholds fitted on four fifths of the examples and scored on the
