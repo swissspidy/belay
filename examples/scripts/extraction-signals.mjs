@@ -1,5 +1,5 @@
 /**
- * Compares confidence signals for the event-extraction example from its cached outputs: the Laya
+ * Compares confidence signals for the event-extraction example from its cached outputs: the local
  * judge it was calibrated with, a verbatim check, Jev as a judge, and self-consistency across extra
  * Gemini Nano runs (from `scripts/extraction-consistency.mjs`, when its cache exists). Each signal replaces the local
  * confidence and goes through the same analysis as `belay calibrate` (target 'max', 5-fold held out).
@@ -85,10 +85,10 @@ const majority = (s) => {
 };
 
 const signals = {
-  'Laya judge (calibrated)': (s) => s.local.confidence,
+  'Local judge (calibrated)': (s) => s.local.confidence,
   'Verbatim check': (s) => verbatim(s.input, s.local.value),
   'Jev judge': (s) => jev[s.id],
-  'min(Jev, Laya)': (s) => Math.min(jev[s.id], s.local.confidence),
+  'min(Jev, local judge)': (s) => Math.min(jev[s.id], s.local.confidence),
   ...(extraRuns
     ? {
         [`Agreement of ${extraRuns} extra Nano runs`]: agreement,

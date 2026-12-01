@@ -40,7 +40,13 @@ function cloudOf(runner) {
   throw new Error(`Unknown cloud runner ${runner}`);
 }
 
+/** Laya (the WebAI Studio extension), the earlier local model, or Gemini Nano. */
+const familyOf = (model = '') => (/laya/i.test(model) ? 'laya' : 'nano');
+
+/** Gemini Nano calibrations, for the charts and the results table. */
 const results = [];
+/** The earlier Laya calibrations, kept as `belay.calibration.laya.json` for comparison. */
+const laya = [];
 await mkdir(join(out, 'reports'), { recursive: true });
 for (const [task, meta] of Object.entries(TASKS)) {
   const dir = join(examples, task);
@@ -49,11 +55,18 @@ for (const [task, meta] of Object.entries(TASKS)) {
     const c = JSON.parse(await readFile(join(dir, file), 'utf8'));
     const e = c.expected;
     if (!e.heldOut || c.cost?.basis !== 'measured') continue;
+    const family = familyOf(c.local.model);
+    // Laya calibrations other than the kept `.laya` ones (e.g. a cloud not yet re-run) are left out.
+    const list = file.endsWith('.laya.json') ? laya : family === 'nano' ? results : null;
+    if (!list) {
+      console.warn(`Skipped ${task}/${file}: calibrated with ${c.local.model}`);
+      continue;
+    }
     const report = file.replace('belay.calibration', 'belay-report').replace(/\.json$/, '.html');
     await mkdir(join(out, 'reports', task), { recursive: true });
     await copyFile(join(dir, report), join(out, 'reports', task, report));
     const cloud = cloudOf(c.cloud.runner);
-    results.push({
+    list.push({
       task,
       taskTitle: meta.title,
       kind: meta.kind,
@@ -61,6 +74,7 @@ for (const [task, meta] of Object.entries(TASKS)) {
       cloud,
       cloudName: CLOUDS[cloud],
       used: file === 'belay.calibration.json',
+      family,
       localModel: c.local.model,
       localAccuracy: c.curve[0].localAccuracy,
       cloudAccuracy: e.cloudAccuracy,
@@ -75,7 +89,9 @@ for (const [task, meta] of Object.entries(TASKS)) {
 }
 
 const order = Object.keys(CLOUDS);
-results.sort((a, b) => Object.keys(TASKS).indexOf(a.task) - Object.keys(TASKS).indexOf(b.task) || order.indexOf(a.cloud) - order.indexOf(b.cloud));
+const byTaskAndCloud = (a, b) => Object.keys(TASKS).indexOf(a.task) - Object.keys(TASKS).indexOf(b.task) || order.indexOf(a.cloud) - order.indexOf(b.cloud);
+results.sort(byTaskAndCloud);
+laya.sort(byTaskAndCloud);
 
 // ---- The learned-classifier demo --------------------------------------------------------------
 const learn = join(out, 'learn');
@@ -122,7 +138,7 @@ for (const task of Object.keys(TASKS)) {
 }
 
 const template = await readFile(join(root, 'site', 'index.html'), 'utf8');
-const json = JSON.stringify(results).replace(/</g, '\\u003c');
+const json = JSON.stringify({ results, laya }).replace(/</g, '\\u003c');
 if (!template.includes('"__RESULTS__"')) throw new Error('site/index.html lacks the "__RESULTS__" placeholder');
 if (!template.includes('"__LEARN__"')) throw new Error('site/index.html lacks the "__LEARN__" placeholder');
 const learnJson = JSON.stringify(learned).replace(/</g, '\\u003c');
