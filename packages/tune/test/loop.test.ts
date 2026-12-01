@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseCalibration, schemaFingerprint, type LocalRunner } from '@swissspidy/belay-core';
-import { nodeBackend, OutputCache, type ReflectRequest } from '@swissspidy/belay-calibrate';
+import { nodeBackend, OutputCache, type LocalBackend, type ReflectRequest } from '@swissspidy/belay-calibrate';
 import type { DatasetManifest } from '@swissspidy/belay-trace/node';
 import { hash01, LABELS, schema } from '../../calibrate/test/fixtures.js';
 import {
@@ -18,6 +18,7 @@ import {
   reflectorAdapter,
   tune,
   tuneCommand,
+  renderVerify,
   verify,
   verifyCommand,
   parseGateRecord,
@@ -395,6 +396,29 @@ describe('tune', () => {
     const o = await options();
     const verified = await verify({ name: 'ticket-triage', taskConfig: o.taskConfig, root: dir, backend: async () => nodeBackend(local, { task: 'ticket-triage', schema, context: 'Support tickets.' }), backendName: 'context-local', holdout: o.holdout, manifest, evaluatorRoots: [evaluator] });
     expect(verified.passed).toBe(true);
+    expect(verified.environment?.changed).toBe(false);
+  });
+
+  it('records the full browser version, and verify tells a minor update apart from the same browser', async () => {
+    await lock();
+    // The reduced user agent is the same for both versions; only the full version differs.
+    const inBrowser = (backend: LocalBackend, version: string): LocalBackend => ({
+      ...backend,
+      info: async () => ({ ...(await backend.info()), userAgent: 'Chrome/158.0.0.0', browser: version }),
+      derive: (task) => inBrowser(backend.derive!(task), version),
+    });
+    const first = await options({ backend: inBrowser((await options()).backend, '158.0.8127.36'), reflector: scripted({ rules: GOOD_RULES }).reflector });
+    expect((await tune(first)).outcome).toBe('promoted');
+    const ledger = await readLedger(join(dir, '.belay/ledger.jsonl'));
+    expect(ledger.entries.find((e) => e.rung === 'gate')!.environment).toMatchObject({ browser: '158.0.8127.36' });
+
+    const o = await options();
+    const run = (version: string) =>
+      verify({ name: 'ticket-triage', taskConfig: o.taskConfig, root: dir, backend: async () => inBrowser(o.backend, version), backendName: 'context-local', holdout: o.holdout, manifest, evaluatorRoots: [evaluator] });
+    expect((await run('158.0.8127.36')).environment?.changed).toBe(false);
+    const updated = await run('158.0.8127.88');
+    expect(updated.environment?.changed).toBe(true);
+    expect(renderVerify(updated)).toContain('Chrome/158.0.0.0 (version 158.0.8127.88)');
   });
 
   it('climbs to the wording rung when examples and rules have stopped helping', async () => {

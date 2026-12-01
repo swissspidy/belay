@@ -102,6 +102,8 @@ describe.skipIf(!chrome)('browser backend (real Chromium)', () => {
     expect(await backend.availability()).toBe('available');
     expect(result.file.local.runner).toBe('classifier-api');
     expect(result.file.local.userAgent).toMatch(/Chrome/);
+    // The full version: the reduced user agent says "158.0.0.0", and minor updates can ship a new model.
+    expect(result.file.local.browser).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
     expect(result.analysis.counts.localFailed).toBe(0);
     expect(result.analysis.targetMet).toBe(true);
     expect(result.file.expected.localShare).toBeGreaterThan(0.1);
@@ -150,7 +152,39 @@ describe.skipIf(!chrome)('browser backend with an unpacked extension (real Chrom
       log: (m) => logs.push(m),
     });
     expect(logs.some((m) => m.startsWith('Loaded extension '))).toBe(true);
-    expect(logs).not.toContain('window.DecisionModel is not defined in the calibration browser (Chrome 157 or later, or an extension that polyfills it)');
+    expect(logs).not.toContain('window.DecisionModel is not defined in the calibration browser (Chrome 157 or later, Edge Dev, or an extension that polyfills it)');
     expect(await backend.availability()).toBe('downloadable');
+  }, 60_000);
+});
+
+describe.skipIf(!chrome)('DecisionModel backends (real Chromium)', () => {
+  let dir: string;
+  let backend: LocalBackend | undefined;
+
+  afterAll(async () => {
+    await backend?.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('passes the backend to DecisionModel, names it as the model, and hints at forceCpu when it is unavailable', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'belay-decision-backend-'));
+    // Like Chrome 158–159 on an Apple M4 Pro's GPU: the language-model backend is unavailable.
+    const stub = `globalThis.DecisionModel = {
+      async availability(o) { globalThis.__seen = o.devTrialBackend; return o.devTrialBackend === 'language-model' ? 'unavailable' : 'available'; },
+      async create() { throw new Error('not used'); },
+    };`;
+    const logs: string[] = [];
+    backend = await browserBackend({
+      task: 'ticket-triage',
+      schema,
+      local: { runner: 'classifier-api', options: { backend: 'language-model' } },
+      browser: { executablePath: chrome!, proxy: false },
+      cacheDir: dir,
+      initScript: stub,
+      log: (m) => logs.push(m),
+    });
+    expect(await backend.availability()).toBe('unavailable');
+    expect(logs.some((m) => m.includes('browser.forceCpu'))).toBe(true);
+    expect(await backend.info()).toMatchObject({ runner: 'classifier-api', model: 'DecisionModel (language-model)' });
   }, 60_000);
 });

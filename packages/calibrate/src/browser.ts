@@ -55,7 +55,16 @@ const KEEP_DISABLED_FEATURES = [
   'GlobalMediaControls',
   'MediaRouter',
   'LensOverlay',
+  // Edge (`channel: 'msedge-dev'` and friends): otherwise a sign-in prompt can cover the page.
+  'msForceBrowserSignIn',
 ];
+
+/** The DecisionModel backend a runner or judge spec asks for (`options.backend`), if any. */
+function decisionBackends(local: BrowserRunnerSpec, judge?: BrowserJudgeSpec): string[] {
+  const of = (spec: { options?: Record<string, unknown> } | undefined) =>
+    typeof spec?.options?.['backend'] === 'string' ? [spec.options['backend'] as string] : [];
+  return [...(local.runner === 'classifier-api' ? of(local) : []), ...(judge?.judge === 'classifier-judge' ? of(judge) : [])];
+}
 
 /** Loads the unpacked extension through the DevTools protocol and waits for its service worker. */
 async function loadExtension(context: import('playwright-core').BrowserContext, path: string, log: (message: string) => void): Promise<void> {
@@ -216,7 +225,7 @@ export async function browserBackend(options: BrowserBackendOptions): Promise<Lo
     if (options.local.runner === 'classifier-api' || options.judge?.judge === 'classifier-judge') {
       await page
         .waitForFunction(() => typeof (globalThis as { DecisionModel?: unknown }).DecisionModel !== 'undefined', null, { timeout: extension ? 10_000 : 1_000 })
-        .catch(() => log('window.DecisionModel is not defined in the calibration browser (Chrome 157 or later, or an extension that polyfills it)'));
+        .catch(() => log('window.DecisionModel is not defined in the calibration browser (Chrome 157 or later, Edge Dev, or an extension that polyfills it)'));
     }
 
     type Spec = { task: string; schema: TaskSchema; context?: string; local: BrowserRunnerSpec; judge?: BrowserJudgeSpec };
@@ -241,10 +250,24 @@ export async function browserBackend(options: BrowserBackendOptions): Promise<Lo
       spec: { browser: options.local, judge: options.judge ?? null, extension: extension ? 'extension' : null },
       async info() {
         const userAgent = await page.evaluate(() => navigator.userAgent);
-        return { runner: options.local.runner, userAgent };
+        // The reduced user agent says "158.0.0.0"; the built-in models change with the full version.
+        const version = context.browser()?.version();
+        const backend = options.local.runner === 'classifier-api' ? decisionBackends(options.local)[0] : undefined;
+        return {
+          runner: options.local.runner,
+          ...(backend ? { model: `DecisionModel (${backend})` } : {}),
+          userAgent,
+          ...(version ? { browser: version } : {}),
+        };
       },
       async availability() {
-        return unwrap(await page.evaluate(([s]) => (globalThis as unknown as { belayHarness: H }).belayHarness.availability(s), [spec] as const));
+        const state = unwrap(await page.evaluate(([s]) => (globalThis as unknown as { belayHarness: H }).belayHarness.availability(s), [spec] as const));
+        if (state === 'unavailable' && !browser.forceCpu && decisionBackends(options.local, options.judge).includes('language-model')) {
+          // Chrome 158–159 on an Apple M4 Pro: unavailable while the on-device model runs on the GPU,
+          // available on the CPU backend (measured with web-ai-evals; see ADR 0010).
+          log("DecisionModel's language-model backend is unavailable; on some GPUs it only runs on Chrome's CPU backend: try browser.forceCpu");
+        }
+        return state;
       },
       async prepare(onProgress) {
         progress = onProgress;

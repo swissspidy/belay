@@ -460,7 +460,11 @@ export interface CalibrationFile {
   /** Fingerprint of the task schema (see `schemaFingerprint()`); used to detect stale files. */
   schemaFingerprint: string;
   createdAt: string;
-  local: { runner: string; model?: string; userAgent?: string };
+  /**
+   * `browser` is the full browser version (e.g. "158.0.8127.88"). Built-in models change with
+   * browser updates, so a calibration holds for the version it was made on.
+   */
+  local: { runner: string; model?: string; userAgent?: string; browser?: string };
   cloud: { runner: string; model?: string } | null;
   dataset: { size: number; fingerprint: string };
   target: { metric: 'accuracy'; value: number; mode?: TargetMode };

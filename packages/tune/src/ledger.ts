@@ -7,6 +7,12 @@ import { dirname } from 'node:path';
 import type { CloudUsage } from '@swissspidy/belay-core';
 import type { ConfigPatchOp } from './local-config.js';
 
+/** The browser a run was made in, for messages: the user agent, plus the full version when recorded. */
+export function browserLabel(env: { runner: string; userAgent?: string; browser?: string }): string {
+  const name = env.userAgent ?? env.runner;
+  return env.browser ? `${name} (version ${env.browser})` : name;
+}
+
 export const LEDGER_VERSION = 1;
 
 export type LedgerRung = 'baseline' | 'threshold' | 'examples' | 'rules' | 'wording' | 'gate';
@@ -59,7 +65,7 @@ export interface LedgerEntry {
   cost?: { currency: string; reflector: number; usage?: CloudUsage[] };
   verdict: LedgerVerdict;
   reason: string;
-  environment?: { runner: string; model?: string; userAgent?: string };
+  environment?: { runner: string; model?: string; userAgent?: string; browser?: string };
   /** Hash of the lock file: what the evaluator, the gate config and the holdout were. */
   protected: string;
   seed: string;

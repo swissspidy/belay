@@ -24,7 +24,7 @@ import type { Dataset } from './dataset.js';
 export interface LocalBackend {
   /** Stable description used in cache keys and in the calibration file. */
   readonly spec: unknown;
-  info(): Promise<{ runner: string; model?: string; userAgent?: string }>;
+  info(): Promise<{ runner: string; model?: string; userAgent?: string; browser?: string }>;
   availability(): Promise<Availability>;
   /** May download the model. */
   prepare(onProgress?: (loaded: number) => void): Promise<void>;
@@ -91,7 +91,7 @@ export interface EvaluateOptions {
 
 export interface Evaluation {
   samples: Sample[];
-  local: { runner: string; model?: string; userAgent?: string };
+  local: { runner: string; model?: string; userAgent?: string; browser?: string };
   cached: { local: number; cloud: number };
 }
 
@@ -132,7 +132,7 @@ export interface EvaluateLocalOptions {
 export interface LocalEvaluation {
   /** One sample per example, with `cloud: null`. */
   samples: Sample[];
-  local: { runner: string; model?: string; userAgent?: string };
+  local: { runner: string; model?: string; userAgent?: string; browser?: string };
   /** Examples answered from the output cache. */
   cached: number;
 }

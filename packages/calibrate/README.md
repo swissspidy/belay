@@ -42,6 +42,11 @@ export default defineConfig({
 });
 ```
 
+Chrome's `DecisionModel` needs no extension: the harness turns on its feature. Pick its model with
+`local: { runner: 'classifier-api', options: { backend: 'language-model' } }`, and add
+`browser: { forceCpu: true }` where that backend reports itself unavailable on the GPU. For Edge,
+set `browser: { channel: 'msedge-dev' }`.
+
 ```sh
 npx belay calibrate --task ticket-triage --data examples.jsonl
 ```
