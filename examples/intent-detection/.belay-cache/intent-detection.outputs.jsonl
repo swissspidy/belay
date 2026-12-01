@@ -3306,3 +3306,8 @@
 {"key":"9e5634671f59f77ab6e20d58fa32d3f9","output":{"value":"weather_query","usage":[{"model":"jev-1.13.0","inputTokens":470,"outputTokens":89}],"confidence":1}}
 {"key":"12efa0e29fa762593318728ac92e76b4","output":{"value":"calendar_set","usage":[{"model":"jev-1.13.0","inputTokens":476,"outputTokens":89}],"confidence":1}}
 {"key":"00c7ef98a06754ed4ee1b8c9b3ddec2f","output":{"value":"play_music","usage":[{"model":"jev-1.13.0","inputTokens":470,"outputTokens":89}],"confidence":1}}
+{"key":"3e5c933b48cfd5e9e6a177376529775b","output":{"value":{"value":"weather_query"},"usage":[{"model":"gemini-4-neon","inputTokens":394,"outputTokens":65,"cacheReadInputTokens":0}]}}
+{"key":"0ebc199aa8ea4f0863405d4767242948","output":{"value":{"value":"calendar_set"},"usage":[{"model":"gemini-4-neon","inputTokens":398,"outputTokens":174,"cacheReadInputTokens":0}]}}
+{"key":"fd4ccdd4c77ae819647ed0b2529080b7","output":{"value":{"value":"takeaway_order"},"usage":[{"model":"gemini-4-neon","inputTokens":396,"outputTokens":78,"cacheReadInputTokens":0}]}}
+{"key":"e4b919d92d7d0ee404c1c577a7db348e","output":{"value":{"value":"alarm_set"},"usage":[{"model":"gemini-4-neon","inputTokens":397,"outputTokens":76,"cacheReadInputTokens":0}]}}
+{"key":"d3a75606a14a7696f687b7c033a8286f","output":{"value":{"value":"email_sendemail"},"usage":[{"model":"gemini-4-neon","inputTokens":412,"outputTokens":66,"cacheReadInputTokens":0}]}}
