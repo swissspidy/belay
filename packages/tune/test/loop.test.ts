@@ -404,13 +404,13 @@ describe('tune', () => {
     // The reduced user agent is the same for both versions; only the full version differs.
     const inBrowser = (backend: LocalBackend, version: string): LocalBackend => ({
       ...backend,
-      info: async () => ({ ...(await backend.info()), userAgent: 'Chrome/158.0.0.0', browser: version }),
+      info: async () => ({ ...(await backend.info()), model: 'DecisionModel (language-model)', userAgent: 'Chrome/158.0.0.0', browser: version }),
       derive: (task) => inBrowser(backend.derive!(task), version),
     });
     const first = await options({ backend: inBrowser((await options()).backend, '158.0.8127.36'), reflector: scripted({ rules: GOOD_RULES }).reflector });
     expect((await tune(first)).outcome).toBe('promoted');
     const ledger = await readLedger(join(dir, '.belay/ledger.jsonl'));
-    expect(ledger.entries.find((e) => e.rung === 'gate')!.environment).toMatchObject({ browser: '158.0.8127.36' });
+    expect(ledger.entries.find((e) => e.rung === 'gate')!.environment).toMatchObject({ model: 'DecisionModel (language-model)', browser: '158.0.8127.36' });
 
     const o = await options();
     const run = (version: string) =>

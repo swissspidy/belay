@@ -65,7 +65,16 @@ export function nodeBackend(
 }
 
 type LocalRecord =
-  | { ok: true; value: unknown; confidence?: number; judge?: number; /** Wall-clock time of the run (and its judge), in ms. */ latencyMs?: number }
+  | {
+      ok: true;
+      value: unknown;
+      confidence?: number;
+      judge?: number;
+      /** Wall-clock time of the run (and its judge), in ms. */
+      latencyMs?: number;
+      /** The full browser version that produced the output, when the backend reports one. */
+      browser?: string;
+    }
   | { ok: false; reason: string };
 
 /** A cached cloud output. Entries from before usage was recorded have only `value`. */
@@ -187,6 +196,7 @@ async function runLocal(options: EvaluateLocalOptions): Promise<LocalEvaluation 
           latencyMs: Math.round((performance.now() - started) * 100) / 100,
           ...(typeof output.confidence === 'number' ? { confidence: output.confidence } : {}),
           ...(judged !== undefined ? { judge: judged } : {}),
+          ...(info.browser ? { browser: info.browser } : {}),
         };
         await cache.set(key, record);
       } catch (err) {
@@ -220,7 +230,14 @@ async function runLocal(options: EvaluateLocalOptions): Promise<LocalEvaluation 
     }
     return { id: example.id, input: example.input, truth: example.truth, local, cloud: null };
   });
-  return { samples, local: info, cached, records };
+  // Replayed outputs may come from another browser version: report a version only when every
+  // output is known to come from it.
+  const versions = new Set(records.flatMap((r) => (r.ok ? [r.browser] : [])));
+  const [only] = versions;
+  const local = { ...info };
+  delete local.browser;
+  if (versions.size === 1 && only) local.browser = only;
+  return { samples, local, cached, records };
 }
 
 /**

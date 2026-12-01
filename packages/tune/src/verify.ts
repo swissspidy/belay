@@ -225,7 +225,7 @@ export async function verify(options: VerifyOptions): Promise<VerifyReport> {
       ...(options.onProgress ? { onProgress: (e) => options.onProgress!({ done: e.done, total: e.total }) } : {}),
       log,
     });
-    environment = { runner: evaluation.local.runner, ...(taskConfig.models?.local ? { model: taskConfig.models.local } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}), ...(evaluation.local.browser ? { browser: evaluation.local.browser } : {}) };
+    environment = { runner: evaluation.local.runner, ...((taskConfig.models?.local ?? evaluation.local.model) ? { model: (taskConfig.models?.local ?? evaluation.local.model)! } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}), ...(evaluation.local.browser ? { browser: evaluation.local.browser } : {}) };
     current = toScored(holdout, evaluation.samples, cloud);
   } finally {
     await backend.close();

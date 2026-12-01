@@ -230,7 +230,7 @@ export async function tune(options: TuneOptions): Promise<TuneReport> {
       onProgress: (e) => options.onProgress?.({ what, done: e.done, total: e.total }),
       log,
     });
-    environment = { runner: evaluation.local.runner, ...(taskConfig.models?.local ? { model: taskConfig.models.local } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}), ...(evaluation.local.browser ? { browser: evaluation.local.browser } : {}) };
+    environment = { runner: evaluation.local.runner, ...((taskConfig.models?.local ?? evaluation.local.model) ? { model: (taskConfig.models?.local ?? evaluation.local.model)! } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}), ...(evaluation.local.browser ? { browser: evaluation.local.browser } : {}) };
     // The cloud's side is the whole split's, so that a part is scored as the whole would be.
     return toScored(split, evaluation.samples, cloudOf(split));
   };
