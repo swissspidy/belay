@@ -5,19 +5,25 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Majors wait longer, as early point releases often follow them.
     cooldown:
       default-days: 7
+      semver-major-days: 14
+    # One PR for all minor and patch updates; each major gets its own PR so a
+    # breaking release does not hold back the rest.
     groups:
-      npm-development:
-        dependency-type: development
-      npm-production:
-        dependency-type: production
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   # Workflow actions are pinned to commit SHAs; Dependabot updates the SHA and the version comment.
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
     groups:
