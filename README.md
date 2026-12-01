@@ -15,8 +15,8 @@ enough to trust.
 **How it works:**
 
 1. **Run locally first.** The task runs on an in-browser model: Chrome's built-in Classifier or
-   Prompt API, or a polyfill such as the WebAI Studio extension, which runs the open Laya model.
-   The model returns an answer and a confidence.
+   Prompt API (with Gemini Nano), or a polyfill such as the WebAI Studio extension, which runs the
+   open Laya model. The model returns an answer and a confidence.
 2. **Escalate when unsure.** If the confidence is below a threshold, the task sends the input to
    your cloud model through your backend, subject to your privacy rules (redaction, consent,
    never). Otherwise the local answer is used.
@@ -39,20 +39,24 @@ cloud models; Belay decides which one answers, and proves the decision on your d
 
 The [examples](examples) calibrate four tasks on public datasets (300 labeled examples each, 240 for
 extraction). Accuracy is held out (five-fold cross-validation); costs are per million runs, priced
-from measured token usage at list prices.
+from measured token usage at list prices. The local model is Gemini Nano in Google Chrome
+158.0.8127.88 (Linux, CPU backend): Chrome's DecisionModel with the `language-model` backend for
+the classification tasks, and the Prompt API with a DecisionModel judge for extraction.
 
 | Task | Cloud model | Cloud alone | With Belay | On device |
 | --- | --- | --- | --- | --- |
-| [Ticket triage](https://swissspidy.github.io/belay/reports/ticket-triage/belay-report.html) | Claude Opus 5.5 | 94.3%, $2,005 | **97.3%, $967** | 53% |
-| [Content moderation](https://swissspidy.github.io/belay/reports/content-moderation/belay-report.html) | Jev 1.13 | 83.7%, $14.55 | **86.0%, $3.18** | 78% |
-| [Intent detection](https://swissspidy.github.io/belay/reports/intent-detection/belay-report.html) | Jev → Claude | 99.7%, $71.42 | 99.3%, $64.00 | 37% |
-| [Event extraction](https://swissspidy.github.io/belay/reports/event-extraction/belay-report.html) | Claude Opus 5.5 | 68.3%, $4,031 | 67.1%, $3,590 | 11% |
+| [Ticket triage](https://swissspidy.github.io/belay/reports/ticket-triage/belay-report.html) | Claude Opus 5.5 | 94.7%, $1,997 | 93.0%, **$187** | 91% |
+| [Content moderation](https://swissspidy.github.io/belay/reports/content-moderation/belay-report.html) | Jev 1.13 | 84.3%, $14.55 | 82.7%, **$7.18** | 51% |
+| [Intent detection](https://swissspidy.github.io/belay/reports/intent-detection/belay-report.html) | Jev → Claude | 99.7%, $70.42 | 99.3%, **$21.46** | 94% |
+| [Event extraction](https://swissspidy.github.io/belay/reports/event-extraction/belay-report.html) | Claude Opus 5.5 | 69.2%, $4,034 | 67.1%, $3,697 | 8% |
 
 The [findings](https://swissspidy.github.io/belay/) compare every task against Claude Opus 5.5,
-Gemini 3.8 Flash and Jev 1.13, and explain the results. In short: the cascade beat every cloud
-model on ticket triage and moderation, because the local model was right where the cloud was wrong
-on the runs it kept; it only saved money on intents, where the local model had no edge; and for
-extraction, no judge could tell Gemini Nano's right answers from its wrong ones well enough.
+Gemini 3.8 Flash and Jev 1.13, and explain the results. In short: Gemini Nano answers most
+classification runs on the device, so the cascade cuts the cloud bill by 50–90% within two points of
+the cloud's accuracy. It beat the cloud only on moderation against Claude (81.0% vs 76.0%). For
+extraction, no judge could tell Gemini Nano's right answers from its wrong ones well enough. The
+Gemini 3.8 Flash comparisons for triage, moderation and intents still use the earlier Laya
+calibrations.
 
 [![Calibration report for ticket triage](docs/images/ticket-triage-report.png)](https://swissspidy.github.io/belay/reports/ticket-triage/belay-report.html)
 

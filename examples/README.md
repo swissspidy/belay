@@ -27,8 +27,9 @@ Starting with the learned classifier? [`learned-quickstart`](learned-quickstart)
 [below](#learned-classifier) for how it does on these datasets.
 
 `event-extraction` is the generation example: Gemini Nano (Chrome's Prompt API) writes the JSON,
-and a Laya judge (the Classifier API) scores it. On this data the judge doesn't separate right
-from wrong extractions, so the calibration keeps almost everything in the cloud. The
+and Chrome's DecisionModel with the same Gemini Nano (`language-model` backend) judges it. On this
+data the judge doesn't separate right from wrong extractions, so the calibration keeps almost
+everything in the cloud. The
 [report](event-extraction/belay-report.html) shows why.
 
 ## Running a calibration
@@ -36,12 +37,15 @@ from wrong extractions, so the calibration keeps almost everything in the cloud.
 ```sh
 npm install && npm run build      # from the repository root
 
-# Local model: the WebAI Studio extension, which polyfills the Classifier API with Laya.
-# Build it from https://github.com/etiennenoel/web-ai.studio/tree/master/extension (npm run package)
-export WEBAI_EXTENSION=/path/to/web-ai.studio/extension/release
-
-# Event extraction also uses Gemini Nano through Chrome's Prompt API (see "Gemini Nano" below).
-export BELAY_FORCE_CPU=1          # no supported GPU: run it on the CPU (16 GB RAM, 4 cores)
+# Local model: Gemini Nano in Google Chrome, through DecisionModel (`language-model` backend) and,
+# for event extraction, the Prompt API. The language-model backend runs on Chrome's CPU backend
+# (it reports "unavailable" on some GPUs in Chrome 158–159; see ADR 0010):
+export BELAY_FORCE_CPU=1          # 16 GB RAM, 4 cores; the calibrations here ran with 15 GB
+export BELAY_CHROME=/opt/google/chrome/google-chrome   # Google Chrome; Chrome for Testing has no Gemini Nano
+# Pass --headed to `belay calibrate` (under xvfb-run on a server).
+# The earlier calibrations used Laya through the WebAI Studio extension instead
+# (https://github.com/etiennenoel/web-ai.studio/tree/master/extension, npm run package):
+# export WEBAI_EXTENSION=/path/to/web-ai.studio/extension/release, and drop `backend` from the configs.
 
 # Cloud model: Claude, Gemini and/or Jev, if you have credentials…
 export ANTHROPIC_API_KEY=…         # Claude

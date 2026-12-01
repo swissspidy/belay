@@ -3,7 +3,7 @@ import { exampleCloud } from '../shared/cloud.mjs';
 import { webaiBrowser } from '../shared/extension.mjs';
 import { context, redactEmails, triageSchema } from './task.mjs';
 
-// Claude: Laya → Claude is the most accurate cascade here (scripts/three-tier.mjs).
+// Claude: the most accurate cloud on this task.
 const cloud = exampleCloud({ data: new URL('./examples.jsonl', import.meta.url), redact: redactEmails }, { prefer: 'claude' });
 
 export default defineConfig({
