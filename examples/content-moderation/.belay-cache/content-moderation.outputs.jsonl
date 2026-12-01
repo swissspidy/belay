@@ -1797,3 +1797,7 @@
 {"key":"2c83ff5d2a9ced9663279ce715ebd617","output":{"value":{"value":false},"usage":[{"model":"gemini-3.8-flash","inputTokens":63,"outputTokens":5,"cacheReadInputTokens":0}]}}
 {"key":"c3e1c537ef8d21502d0229932bb660d8","output":{"value":{"value":false},"usage":[{"model":"gemini-3.8-flash","inputTokens":115,"outputTokens":5,"cacheReadInputTokens":0}]}}
 {"key":"51ff702b8c16ccd7cc9fe163c6994800","output":{"value":{"value":false},"usage":[{"model":"gemini-3.8-flash","inputTokens":69,"outputTokens":104,"cacheReadInputTokens":0}]}}
+{"key":"76ec6f89bfc2939e68d5df0f0f327ad0","output":{"ok":true,"value":true,"latencyMs":2445.5,"confidence":0.9941856265068054,"browser":"158.0.8127.88"}}
+{"key":"06b4b1024d7592ba6ee6c7bdb1233081","output":{"ok":true,"value":true,"latencyMs":1461.39,"confidence":0.9648836255073547,"browser":"158.0.8127.88"}}
+{"key":"5b7cfce17e377cda0084232e16ad2d40","output":{"ok":true,"value":true,"latencyMs":1454.99,"confidence":0.9247575998306274,"browser":"158.0.8127.88"}}
+{"key":"2a32476b827ee7ca683bb4e297c69de9","output":{"ok":true,"value":true,"latencyMs":1665.05,"confidence":0.9899805784225464,"browser":"158.0.8127.88"}}
