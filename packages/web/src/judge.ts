@@ -1,6 +1,6 @@
 import type { Judge, PrepareOptions, RunnerContext } from '@swissspidy/belay-core';
 import { classifierApi } from './classifier.js';
-import type { ClassifierExpectedInput, ClassifierStatic } from './classifier-types.js';
+import type { ClassifierBackend, ClassifierExpectedInput, ClassifierStatic } from './classifier-types.js';
 
 export interface ClassifierJudgeOptions {
   /** The yes/no question the Classifier answers about the (input, output) pair. */
@@ -14,6 +14,8 @@ export interface ClassifierJudgeOptions {
   maxValueChars?: number;
   classifier?: ClassifierStatic;
   expectedInputs?: ClassifierExpectedInput[];
+  /** The model behind `DecisionModel`; see `ClassifierApiOptions.backend`. */
+  backend?: ClassifierBackend;
 }
 
 export const DEFAULT_JUDGE_QUESTION =
@@ -30,6 +32,7 @@ export function classifierJudge(options: ClassifierJudgeOptions = {}): Judge<unk
   const runner = classifierApi({
     ...(options.classifier ? { classifier: options.classifier } : {}),
     ...(options.expectedInputs ? { expectedInputs: options.expectedInputs } : {}),
+    ...(options.backend ? { backend: options.backend } : {}),
     questionId: 'judgement',
   });
   const schema = { type: 'binary' as const, prompt: options.question ?? DEFAULT_JUDGE_QUESTION };

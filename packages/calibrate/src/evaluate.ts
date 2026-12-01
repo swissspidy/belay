@@ -24,7 +24,7 @@ import type { Dataset } from './dataset.js';
 export interface LocalBackend {
   /** Stable description used in cache keys and in the calibration file. */
   readonly spec: unknown;
-  info(): Promise<{ runner: string; model?: string; userAgent?: string }>;
+  info(): Promise<{ runner: string; model?: string; userAgent?: string; browser?: string }>;
   availability(): Promise<Availability>;
   /** May download the model. */
   prepare(onProgress?: (loaded: number) => void): Promise<void>;
@@ -65,7 +65,16 @@ export function nodeBackend(
 }
 
 type LocalRecord =
-  | { ok: true; value: unknown; confidence?: number; judge?: number; /** Wall-clock time of the run (and its judge), in ms. */ latencyMs?: number }
+  | {
+      ok: true;
+      value: unknown;
+      confidence?: number;
+      judge?: number;
+      /** Wall-clock time of the run (and its judge), in ms. */
+      latencyMs?: number;
+      /** The full browser version that produced the output, when the backend reports one. */
+      browser?: string;
+    }
   | { ok: false; reason: string };
 
 /** A cached cloud output. Entries from before usage was recorded have only `value`. */
@@ -91,7 +100,7 @@ export interface EvaluateOptions {
 
 export interface Evaluation {
   samples: Sample[];
-  local: { runner: string; model?: string; userAgent?: string };
+  local: { runner: string; model?: string; userAgent?: string; browser?: string };
   cached: { local: number; cloud: number };
 }
 
@@ -132,7 +141,7 @@ export interface EvaluateLocalOptions {
 export interface LocalEvaluation {
   /** One sample per example, with `cloud: null`. */
   samples: Sample[];
-  local: { runner: string; model?: string; userAgent?: string };
+  local: { runner: string; model?: string; userAgent?: string; browser?: string };
   /** Examples answered from the output cache. */
   cached: number;
 }
@@ -187,6 +196,7 @@ async function runLocal(options: EvaluateLocalOptions): Promise<LocalEvaluation 
           latencyMs: Math.round((performance.now() - started) * 100) / 100,
           ...(typeof output.confidence === 'number' ? { confidence: output.confidence } : {}),
           ...(judged !== undefined ? { judge: judged } : {}),
+          ...(info.browser ? { browser: info.browser } : {}),
         };
         await cache.set(key, record);
       } catch (err) {
@@ -220,7 +230,14 @@ async function runLocal(options: EvaluateLocalOptions): Promise<LocalEvaluation 
     }
     return { id: example.id, input: example.input, truth: example.truth, local, cloud: null };
   });
-  return { samples, local: info, cached, records };
+  // Replayed outputs may come from another browser version: report a version only when every
+  // output is known to come from it.
+  const versions = new Set(records.flatMap((r) => (r.ok ? [r.browser] : [])));
+  const [only] = versions;
+  const local = { ...info };
+  delete local.browser;
+  if (versions.size === 1 && only) local.browser = only;
+  return { samples, local, cached, records };
 }
 
 /**

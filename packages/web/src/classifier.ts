@@ -18,6 +18,7 @@ import type {
   TaskSchema,
 } from '@swissspidy/belay-core';
 import type {
+  ClassifierBackend,
   ClassifierDecision,
   ClassifierExpectedInput,
   ClassifierInstance,
@@ -48,6 +49,14 @@ export interface ClassifierApiOptions {
   classifier?: ClassifierStatic;
   /** Max number of cached sessions (one per distinct context). Defaults to 4. */
   maxSessions?: number;
+  /**
+   * The model behind `DecisionModel` (Chrome's `devTrialBackend`): `'embedding-gemma-v1'` or
+   * `'language-model'`. Defaults to the browser's choice. The two answer and calibrate
+   * differently, so calibrate with the backend you ship. In Chrome 158–159, `'language-model'`
+   * reports "unavailable" while the on-device model runs on some GPUs (Apple M4 Pro) and runs on
+   * Chrome's CPU backend. See ADR 0010.
+   */
+  backend?: ClassifierBackend;
 }
 
 type Ctx = RunnerContext<TaskSchema>;
@@ -60,12 +69,13 @@ const DEFAULT_PROMPTS = {
 /** Maps a Belay schema to a DecisionModel schema with a single question. */
 export function toClassifierSchema(
   schema: TaskSchema,
-  options: { questionId?: string; context?: string; expectedInputs?: ClassifierExpectedInput[] } = {},
+  options: { questionId?: string; context?: string; expectedInputs?: ClassifierExpectedInput[]; backend?: ClassifierBackend } = {},
 ): ClassifierSchema {
   const id = options.questionId ?? 'answer';
   const base = {
     ...(options.context ? { context: options.context } : {}),
     expectedInputs: options.expectedInputs ?? [{ type: 'text' as const, languages: ['en'] }],
+    ...(options.backend ? { devTrialBackend: options.backend } : {}),
   };
   switch (schema.type) {
     case 'binary':
@@ -145,6 +155,7 @@ export function classifierApi(options: ClassifierApiOptions = {}): LocalRunner<a
       ...(options.questionId ? { questionId: options.questionId } : {}),
       ...(ctx.context ? { context: ctx.context } : {}),
       ...(options.expectedInputs ? { expectedInputs: options.expectedInputs } : {}),
+      ...(options.backend ? { backend: options.backend } : {}),
     });
 
   const keyFor = (schema: ClassifierSchema): string => JSON.stringify(schema);

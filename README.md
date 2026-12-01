@@ -208,6 +208,14 @@ you). The [WebAI Studio extension](https://web-ai.studio/playgrounds/classifier)
 same API with a local model. Earlier Chrome versions, which called it the Classifier API, are not
 supported. You can also pass your own implementation: `classifierApi({ classifier })`.
 
+`DecisionModel` can run on two models. `classifierApi({ backend: 'embedding-gemma-v1' })` (Chrome's
+default) answers in tens of milliseconds. `backend: 'language-model'` uses Gemini Nano: it is slower
+(seconds), and more accurate on most tasks. Their confidences differ too, so calibrate with the
+backend you ship. In Chrome 158–159, `language-model` only runs on Chrome's CPU backend on some GPUs
+(`browser: { forceCpu: true }` in calibration). The calibration file records the full browser
+version (`local.browser`), because a browser update can change the model. See
+[ADR 0010](docs/adr/0010-decision-model-backends.md).
+
 ## Cloud adapters
 
 ```ts

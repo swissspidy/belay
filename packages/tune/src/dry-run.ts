@@ -42,7 +42,7 @@ export interface Baseline {
   schemaFingerprint: string;
   createdAt: string;
   /** Where the examples ran: the runner, and for a browser its user agent. */
-  environment: { runner: string; model?: string; userAgent?: string };
+  environment: { runner: string; model?: string; userAgent?: string; browser?: string };
   dataset: { size: number; fingerprint: string };
   seed: string;
   /** How the cloud's answers were scored on gold examples. */
@@ -171,7 +171,7 @@ export async function dryRun(options: DryRunOptions): Promise<Baseline> {
     task: name,
     schemaFingerprint: schemaFingerprint(schema),
     createdAt: options.createdAt ?? new Date().toISOString(),
-    environment: { runner: environment!.runner, ...(local ? { model: local } : {}), ...(environment!.userAgent ? { userAgent: environment!.userAgent } : {}) },
+    environment: { runner: environment!.runner, ...(local ? { model: local } : {}), ...(environment!.userAgent ? { userAgent: environment!.userAgent } : {}), ...(environment!.browser ? { browser: environment!.browser } : {}) },
     dataset: { size: split.examples.length, fingerprint: split.dataset.fingerprint },
     seed,
     cloud: { known: known.size, assumed: goldWithout, assumedAccuracy },

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseCalibration, schemaFingerprint, task } from '@swissspidy/belay-core';
-import { calibrate, loadDataset, main, nodeBackend, OutputCache } from '../src/index.js';
+import { calibrate, evaluateLocal, loadDataset, main, nodeBackend, OutputCache, type LocalBackend } from '../src/index.js';
 import { datasetJsonl, fakeCloud, fakeLocal, LABELS, schema } from './fixtures.js';
 
 let dir: string;
@@ -30,6 +30,28 @@ async function run(cachePath: string | null, local = fakeLocal(), cloud = fakeCl
   });
   return { result, local, cloud };
 }
+
+describe('browser version of replayed outputs', () => {
+  it('reports the version that made the outputs, not the one replaying them, and none when they are mixed', async () => {
+    await writeFile(join(dir, 'examples.jsonl'), datasetJsonl(20));
+    const all = await loadDataset(join(dir, 'examples.jsonl'), schema);
+    const firstHalf = { ...all, examples: all.examples.slice(0, 10) };
+    const cache = await OutputCache.open(join(dir, 'outputs.jsonl'));
+    const inBrowser = (version: string): LocalBackend => {
+      const backend = nodeBackend(fakeLocal(), { task: 'ticket-triage', schema });
+      return { ...backend, info: async () => ({ ...(await backend.info()), browser: version }) };
+    };
+    const local = (dataset: typeof all, version: string) => evaluateLocal({ name: 'ticket-triage', config: { schema }, dataset, backend: inBrowser(version), cache });
+
+    expect((await local(firstHalf, '158.0.8127.36')).local.browser).toBe('158.0.8127.36');
+    // All replayed from the cache: they still come from the older version.
+    const replayed = await local(firstHalf, '158.0.8127.88');
+    expect(replayed.cached).toBe(10);
+    expect(replayed.local.browser).toBe('158.0.8127.36');
+    // Half replayed, half new: no single version made them.
+    expect((await local(all, '158.0.8127.88')).local).not.toHaveProperty('browser');
+  });
+});
 
 describe('calibrate (300 examples)', () => {
   it('produces a valid calibration file with a curve and a recommended threshold', async () => {

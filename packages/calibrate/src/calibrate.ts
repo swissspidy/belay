@@ -95,6 +95,7 @@ export async function calibrate(options: CalibrateOptions): Promise<CalibrateRes
   const localModel = config.models?.local ?? evaluation.local.model;
   if (localModel) local.model = localModel;
   if (evaluation.local.userAgent) local.userAgent = evaluation.local.userAgent;
+  if (evaluation.local.browser) local.browser = evaluation.local.browser;
 
   const file: CalibrationFile = {
     version: CALIBRATION_VERSION,

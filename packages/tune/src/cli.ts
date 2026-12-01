@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { createBackend, datasetsCommand, loadConfig, OutputCache, resolveCreatedAt, type CalibrationTaskConfig, type LocalBackend, type TuneConfig } from '@swissspidy/belay-calibrate';
 import { readManifest } from '@swissspidy/belay-trace/node';
 import { dryRun } from './dry-run.js';
-import { readLedger } from './ledger.js';
+import { browserLabel, readLedger } from './ledger.js';
 import { tune } from './loop.js';
 import { currentState, readLock, writeLock, GATE_FILE, INSTRUCTIONS_FILE, LOCK_FILE } from './protect.js';
 import { loadSplit } from './split.js';
@@ -250,7 +250,7 @@ export async function tuneCommand(argv: string[]): Promise<number> {
         '',
         `Task            ${name}`,
         `Local           ${[baseline.environment.runner, baseline.environment.model].filter(Boolean).join(', ')}`,
-        ...(baseline.environment.userAgent ? [`Browser         ${baseline.environment.userAgent}`] : []),
+        ...(baseline.environment.userAgent ? [`Browser         ${browserLabel(baseline.environment)}`] : []),
         `Examples        ${s.examples} (${s.gold} gold, ${s.silver} silver; ${baseline.cached} cached)`,
         ...(baseline.localFailures ? [`Local failures  ${baseline.localFailures} examples had no valid local answer (always escalated)`] : []),
         `Target          ${pct(s.target)} accuracy ${s.targetMet ? 'met' : 'NOT met (threshold maximizes accuracy instead)'}`,
@@ -548,7 +548,7 @@ export async function verifyCommand(argv: string[]): Promise<number> {
           `Task            ${name}`,
           `Backend         ${backendName}`,
           `Result          ${report.passed ? (report.tuned ? 'the tuned config still holds' : 'the protected files match the lock') : 'FAILED'}`,
-          ...(report.environment ? [`Browser         ${report.environment.current.userAgent ?? report.environment.current.runner}${report.environment.changed ? ' (changed since the gate)' : ''}`] : []),
+          ...(report.environment ? [`Browser         ${browserLabel(report.environment.current)}${report.environment.changed ? ' (changed since the gate)' : ''}`] : []),
           ...report.checks.map((c) => `Check ${c.name.padEnd(12)}${c.skipped ? 'info   ' : c.passed ? 'pass   ' : 'FAIL   '} ${c.detail}`),
           ...report.notes.map((n) => `Note            ${n}`),
           '',

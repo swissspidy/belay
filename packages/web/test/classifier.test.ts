@@ -122,6 +122,16 @@ describe('classifierApi runner', () => {
     }
   });
 
+  it('passes the backend to DecisionModel as devTrialBackend, at availability() and create()', async () => {
+    const { api } = fakeClassifier(() => categorical('bug', { bug: 0.9 }));
+    const runner = classifierApi({ classifier: api, backend: 'language-model' });
+    await runner.run('a', ctx);
+    expect(api.availability).toHaveBeenCalledWith(expect.objectContaining({ devTrialBackend: 'language-model' }));
+    expect(api.create.mock.calls[0]![0]).toMatchObject({ devTrialBackend: 'language-model' });
+    // Without the option, the browser picks its default: the field is not sent.
+    expect(toClassifierSchema(triageSchema)).not.toHaveProperty('devTrialBackend');
+  });
+
   it('creates one session and reuses it', async () => {
     const { api, instances } = fakeClassifier(() => categorical('billing', { bug: 0.1, billing: 0.9 }));
     const runner = classifierApi({ classifier: api });

@@ -4,7 +4,8 @@ On-device runners for [Belay](https://github.com/swissspidy/belay#readme), built
 browser's built-in AI:
 
 - `classifierApi()`: classification with Chrome's built-in classifier (the DecisionModel API, Chrome 157 or later). The calibrated probability of
-  the returned label is the confidence.
+  the returned label is the confidence. `backend: 'embedding-gemma-v1' | 'language-model'` picks
+  the model behind it (Chrome 158+); calibrate with the one you ship.
 - `promptApi()`: structured (JSON) generation with Chrome's Prompt API.
 - `classifierJudge()`: scores a generated answer with a Classifier API question ("is this answer
   correct?"), so generation tasks get a confidence too.

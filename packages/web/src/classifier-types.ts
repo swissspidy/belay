@@ -30,10 +30,20 @@ export interface ClassifierExpectedInput {
   languages?: string[];
 }
 
+/**
+ * The model behind `DecisionModel`, chosen with `devTrialBackend` during Chrome's developer trial
+ * (Chrome 158 and later). `embedding-gemma-v1` (Chrome's default) scores the options with
+ * EmbeddingGemma: tens of milliseconds per answer. `language-model` scores them with the Prompt
+ * API's model (Gemini Nano): seconds per answer, and more accurate on most tasks. See ADR 0010.
+ */
+export type ClassifierBackend = 'embedding-gemma-v1' | 'language-model' | (string & {});
+
 export interface ClassifierSchema {
   context?: string;
   questions: ClassifierQuestion[];
   expectedInputs?: ClassifierExpectedInput[];
+  /** Omitted: the browser's default backend. */
+  devTrialBackend?: ClassifierBackend;
 }
 
 export interface ClassifierCreateOptions extends ClassifierSchema {
@@ -68,6 +78,8 @@ export interface ClassifierDecision {
 export type ClassifierResult = Record<string, ClassifierDecision>;
 
 export interface ClassifierInstance {
+  /** Chrome reports the backend's device preference here; informational only. */
+  readonly preference?: unknown;
   decide(input: string, options?: ClassifierClassifyOptions): Promise<ClassifierResult>;
   destroy(): void;
 }

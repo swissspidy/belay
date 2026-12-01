@@ -9,7 +9,7 @@ import { evaluateLocal, OutputCache, type CalibrationTaskConfig, type LocalBacke
 import type { DatasetManifest } from '@swissspidy/belay-trace/node';
 import { cloudSide, toScored } from './dry-run.js';
 import type { GateConfig } from './gate.js';
-import { readLedger } from './ledger.js';
+import { browserLabel, readLedger } from './ledger.js';
 import { applyLocalConfig, contextSize, localConfigFingerprint, parseLocalConfig, type LocalConfig } from './local-config.js';
 import { currentState, readLock, verifyLock, LOCK_FILE } from './protect.js';
 import { pairedBootstrap, scoreAt, type FixedScore, type ScoredExample } from './score.js';
@@ -35,7 +35,7 @@ export interface GateRecord {
   target: number;
   run: string;
   createdAt: string;
-  environment: { runner: string; model?: string; userAgent?: string };
+  environment: { runner: string; model?: string; userAgent?: string; browser?: string };
   scores: Pick<FixedScore, 'localShare' | 'accuracy' | 'calibrationError' | 'latencyP95Ms' | 'examples'>;
   /** Per holdout input: the local confidence (`null`: no valid local answer) and whether the local answer was right. */
   outcomes: Record<string, [confidence: number | null, correct: 0 | 1]>;
@@ -225,7 +225,7 @@ export async function verify(options: VerifyOptions): Promise<VerifyReport> {
       ...(options.onProgress ? { onProgress: (e) => options.onProgress!({ done: e.done, total: e.total }) } : {}),
       log,
     });
-    environment = { runner: evaluation.local.runner, ...(taskConfig.models?.local ? { model: taskConfig.models.local } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}) };
+    environment = { runner: evaluation.local.runner, ...((taskConfig.models?.local ?? evaluation.local.model) ? { model: (taskConfig.models?.local ?? evaluation.local.model)! } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}), ...(evaluation.local.browser ? { browser: evaluation.local.browser } : {}) };
     current = toScored(holdout, evaluation.samples, cloud);
   } finally {
     await backend.close();
@@ -282,13 +282,18 @@ export async function verify(options: VerifyOptions): Promise<VerifyReport> {
     detail: c.latencyP95Ms === null ? 'not measured' : `p95 ${c.latencyP95Ms.toFixed(0)} ms now${record.scores.latencyP95Ms === null ? '' : `, ${record.scores.latencyP95Ms.toFixed(0)} ms at the gate`} (for information: machines differ)`,
   });
 
-  const changed = (record.environment.userAgent ?? '') !== (environment.userAgent ?? '') || record.environment.runner !== environment.runner;
+  // The reduced user agent hides minor versions ("158.0.0.0"), which can ship a new built-in model:
+  // compare the full versions too when both runs recorded one.
+  const changed =
+    (record.environment.userAgent ?? '') !== (environment.userAgent ?? '') ||
+    record.environment.runner !== environment.runner ||
+    (!!record.environment.browser && !!environment.browser && record.environment.browser !== environment.browser);
   const flipped = now.filter((e, i) => (e.local?.correct ?? null) !== (then[i]!.local?.correct ?? null) || (e.local === null) !== (then[i]!.local === null)).length;
   const report = done({ tuned: true, environment: { recorded: record.environment, current: environment, changed }, recorded: b, current: c, added: current.length - now.length });
   if (flipped) notes.push(`${flipped} of ${now.length} holdout inputs are answered differently than at the gate${changed ? '' : ', in what reports itself as the same browser'}.`);
   if (!report.passed) {
     notes.push(
-      `The config no longer does what it did when it passed the gate${changed ? ` (the browser changed: ${record.environment.userAgent ?? record.environment.runner} then, ${environment.userAgent ?? environment.runner} now)` : ''}.`,
+      `The config no longer does what it did when it passed the gate${changed ? ` (the browser changed: ${browserLabel(record.environment)} then, ${browserLabel(environment)} now)` : ''}.`,
       `Run "belay tune --task ${name}" in this browser: it fits the threshold again and, if needed, looks for a config that holds the target, and puts the result through the gate. Until then the cascade may be less accurate than its target.`,
     );
   }
@@ -299,7 +304,7 @@ export async function verify(options: VerifyOptions): Promise<VerifyReport> {
 export function renderVerify(report: VerifyReport): string {
   const out: string[] = [`# Belay verify: ${report.task} (${report.backend})`, '', `**${report.passed ? (report.tuned ? 'The tuned config still holds.' : 'The protected files match the lock.') : 'Failed.'}**`, ''];
   if (report.environment) {
-    out.push(`- At the gate: ${report.environment.recorded.userAgent ?? report.environment.recorded.runner}`, `- Now: ${report.environment.current.userAgent ?? report.environment.current.runner}`, '');
+    out.push(`- At the gate: ${browserLabel(report.environment.recorded)}`, `- Now: ${browserLabel(report.environment.current)}`, '');
   }
   out.push('| Check | Result | Detail |', '| --- | --- | --- |');
   for (const check of report.checks) out.push(`| ${check.name} | ${check.skipped ? 'info' : check.passed ? 'pass' : '**FAIL**'} | ${check.detail.replace(/\|/g, '\\|')} |`);

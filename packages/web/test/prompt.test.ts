@@ -172,6 +172,12 @@ describe('classifierJudge', () => {
     expect(await judge.availability!()).toBe('available');
   });
 
+  it('passes the DecisionModel backend through', async () => {
+    const { api, created } = fakeJudgeClassifier(() => 0.5);
+    await classifierJudge({ classifier: api, backend: 'language-model' })({ input: 'a', value: 'b', task: 't' });
+    expect(created[0]).toMatchObject({ devTrialBackend: 'language-model' });
+  });
+
   it('truncates long inputs and outputs for small context windows', async () => {
     const seen: string[] = [];
     const { api } = fakeJudgeClassifier((text) => {

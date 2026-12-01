@@ -97,7 +97,7 @@ export interface TuneReport {
   outcome: TuneOutcome;
   stopped: StopReason;
   target: number;
-  environment: { runner: string; model?: string; userAgent?: string };
+  environment: { runner: string; model?: string; userAgent?: string; browser?: string };
   /** On validation. */
   baseline: LedgerScores;
   best: LedgerScores & { hypothesis: string; rung: LedgerRung; id: string };
@@ -230,7 +230,7 @@ export async function tune(options: TuneOptions): Promise<TuneReport> {
       onProgress: (e) => options.onProgress?.({ what, done: e.done, total: e.total }),
       log,
     });
-    environment = { runner: evaluation.local.runner, ...(taskConfig.models?.local ? { model: taskConfig.models.local } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}) };
+    environment = { runner: evaluation.local.runner, ...((taskConfig.models?.local ?? evaluation.local.model) ? { model: (taskConfig.models?.local ?? evaluation.local.model)! } : {}), ...(evaluation.local.userAgent ? { userAgent: evaluation.local.userAgent } : {}), ...(evaluation.local.browser ? { browser: evaluation.local.browser } : {}) };
     // The cloud's side is the whole split's, so that a part is scored as the whole would be.
     return toScored(split, evaluation.samples, cloudOf(split));
   };
@@ -722,7 +722,7 @@ function calibrationOf(
     task: info.name,
     schemaFingerprint: schemaFingerprint(info.schema),
     createdAt: info.createdAt,
-    local: { runner: info.environment.runner, ...(info.environment.model ? { model: info.environment.model } : {}), ...(info.environment.userAgent ? { userAgent: info.environment.userAgent } : {}) },
+    local: { runner: info.environment.runner, ...(info.environment.model ? { model: info.environment.model } : {}), ...(info.environment.userAgent ? { userAgent: info.environment.userAgent } : {}), ...(info.environment.browser ? { browser: info.environment.browser } : {}) },
     cloud: null,
     dataset: { size: examples.length, fingerprint: info.fingerprint },
     target: { metric: 'accuracy', value: info.target, mode: 'fixed' },
