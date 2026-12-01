@@ -193,9 +193,14 @@ code { font-size: 0.95em; }
   const vsCloud = data.baseline.cloudOnly == null ? '' : e.accuracy > data.baseline.cloudOnly + 1e-9
     ? ', <strong>' + points(e.accuracy - data.baseline.cloudOnly) + ' more accurate</strong> than cloud only'
     : e.accuracy < data.baseline.cloudOnly - 1e-9 ? ', ' + points(data.baseline.cloudOnly - e.accuracy) + ' less accurate than cloud only' : ', as accurate as cloud only';
+  // With per-label thresholds, the recommendation is not the global threshold alone: name the policy.
+  const policy = data.thresholds
+    ? 'per-label thresholds (' + Object.entries(data.thresholds).map(([label, t]) => esc(label) + ' <strong>' + t + '</strong>').join(', ') +
+      ((data.perOption || []).some((o) => !(o.label in data.thresholds)) ? '; <strong>' + data.threshold + '</strong> for the other labels' : '') + ')'
+    : 'threshold <strong>' + data.threshold + '</strong>';
   $('callout').innerHTML = (data.targetMet
-    ? '<span class="status-good">✓ Target met.</span> At threshold <strong>' + data.threshold + '</strong> the cascade reaches <strong>' + pct(e.accuracy) + '</strong> accuracy' + vsCloud + ', answering <strong>' + pct(e.localShare, 0) + '</strong> of runs on device.'
-    : '<span class="status-bad">✕ Target not met.</span> No threshold reaches ' + pct(data.target, 0) + ' on this dataset; the recommended threshold <strong>' + data.threshold + '</strong> maximizes accuracy (' + pct(e.accuracy) + '). Improve the cloud runner or lower the target.') +
+    ? '<span class="status-good">✓ Target met.</span> At ' + policy + ' the cascade reaches <strong>' + pct(e.accuracy) + '</strong> accuracy' + vsCloud + ', answering <strong>' + pct(e.localShare, 0) + '</strong> of runs on device.'
+    : '<span class="status-bad">✕ Target not met.</span> No threshold reaches ' + pct(data.target, 0) + ' on this dataset; the recommended ' + policy + ' maximizes accuracy (' + pct(e.accuracy) + '). Improve the cloud runner or lower the target.') +
     (h.kept ? ' Of the ' + h.kept + ' runs kept local, the local answer was right where the cloud was wrong <strong>' + h.localOnlyRight + '</strong> ' + times(h.localOnlyRight) + ' and wrong where the cloud was right <strong>' + h.cloudOnlyRight + '</strong> ' + times(h.cloudOnlyRight) + '.' : '');
   if (data.counts.localFailed || data.counts.cloudFailed) {
     $('callout').innerHTML += ' <span class="pill">' + data.counts.localFailed + ' local failure(s), ' + data.counts.cloudFailed + ' cloud failure(s)</span>';

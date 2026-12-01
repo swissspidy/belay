@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { browserBackend, calibrate, loadDataset, OutputCache, type LocalBackend } from '../src/index.js';
-import { datasetJsonl, fakeCloud, schema } from './fixtures.js';
+import { browserBackend, calibrate, loadDataset, nodeBackend, OutputCache, type LocalBackend } from '../src/index.js';
+import { datasetJsonl, fakeCloud, fakeLocal, schema } from './fixtures.js';
 import { writeFile } from 'node:fs/promises';
 
 /** A Chrome/Chromium binary: BELAY_CHROME, or the Playwright-managed Chromium if present. */
@@ -186,5 +186,55 @@ describe.skipIf(!chrome)('DecisionModel backends (real Chromium)', () => {
     expect(await backend.availability()).toBe('unavailable');
     expect(logs.some((m) => m.includes('browser.forceCpu'))).toBe(true);
     expect(await backend.info()).toMatchObject({ runner: 'classifier-api', model: 'DecisionModel (language-model)' });
+  }, 60_000);
+});
+
+describe.skipIf(!chrome)('calibration report (real Chromium)', () => {
+  const calloutOf = async (html: string) => {
+    const { chromium } = await import('playwright-core');
+    const browser = await chromium.launch({ executablePath: chrome! });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(html);
+      return await page.locator('#callout').innerText();
+    } finally {
+      await browser.close();
+    }
+  };
+  const run = async (perLabel: boolean) => {
+    const dir = await mkdtemp(join(tmpdir(), 'belay-report-'));
+    try {
+      await writeFile(join(dir, 'examples.jsonl'), datasetJsonl());
+      const dataset = await loadDataset(join(dir, 'examples.jsonl'), schema);
+      const local = fakeLocal();
+      return await calibrate({
+        name: 'ticket-triage',
+        config: { schema, local, cloud: fakeCloud() },
+        dataset,
+        backend: nodeBackend(local, { task: 'ticket-triage', schema }),
+        cache: await OutputCache.open(null),
+        target: 0.95,
+        perLabel,
+        createdAt: '2026-09-29T00:00:00Z',
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('names the per-label thresholds in the callout when the recommendation uses them', async () => {
+    const result = await run(true);
+    expect(result.file.thresholds).toBeTruthy();
+    const callout = await calloutOf(result.report);
+    for (const [label, t] of Object.entries(result.file.thresholds!)) expect(callout).toContain(`${label} ${t}`);
+    if (result.analysis.perOption.some((o) => !(o.label in result.file.thresholds!))) expect(callout).toContain(`${result.file.threshold} for the other labels`);
+  }, 60_000);
+
+  it('names the global threshold when there are no per-label thresholds', async () => {
+    const result = await run(false);
+    expect(result.file.thresholds).toBeUndefined();
+    const callout = await calloutOf(result.report);
+    expect(callout).toContain(`threshold ${result.file.threshold}`);
+    expect(callout).not.toContain('per-label');
   }, 60_000);
 });

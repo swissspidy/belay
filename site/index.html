@@ -652,7 +652,9 @@ npm install --save-dev @swissspidy/belay-calibrate playwright-core</code></pre>
     const lb = el('tbody');
     for (const old of laya) {
       const now = find(old.task, old.cloud);
-      // For extraction both rounds generate with Gemini Nano; only the judge differs.
+      // For extraction both rounds generate with Gemini Nano, but in different Chrome builds (154 and
+      // 158), and the new judge reran generation: the rows differ in extractions and judge. The
+      // label names the judge, the one deliberate change.
       const judge = old.task === 'event-extraction' ? ' judge' : '';
       for (const [r, name] of [[old, 'Laya' + judge], [now, 'Gemini Nano' + judge]]) {
         if (!r) continue;
