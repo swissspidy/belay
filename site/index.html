@@ -121,13 +121,15 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
 </head>
 <body>
 <header>
-  <p class="eyebrow">Belay · findings · October 2026</p>
+  <p class="eyebrow">Belay · findings · updated December 2026</p>
   <h1>On-device AI first, the cloud only when unsure: what it saves, and when it's also more accurate</h1>
   <p class="lede">
     <a href="https://github.com/swissspidy/belay">Belay</a> runs an AI task on a small model in the
     browser and sends the input to a cloud model only when the small model's confidence is below a
-    threshold. We calibrated that threshold on four real tasks against three cloud models, priced
-    every cloud call from its measured token usage, and checked every result on held-out data.
+    threshold. We calibrated that threshold on four real tasks against cloud models, priced every
+    cloud call from its measured token usage, and checked every result on held-out data. The local
+    model is Gemini Nano, built into Chrome. An earlier round used Laya, an open model, through a
+    browser extension; <a href="#laya">how the two compare</a> is the most instructive result.
   </p>
   <p class="links">
     <a href="https://github.com/swissspidy/belay">Source on GitHub</a>
@@ -145,17 +147,18 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
 
   <h2>The short version</h2>
   <ol class="findings">
-    <li><strong>A calibrated cascade can be more accurate than the cloud model alone, not just cheaper.</strong>
-      On ticket triage, an on-device model plus Claude Opus 5.5 scored 97.3% on held-out data against
-      94.3% for Claude alone, for about half the cloud bill. It happened with every cloud model we
-      tried on triage and moderation.</li>
+    <li><strong>On classification, the built-in model answers most runs and cuts the bill by 50–97%.</strong>
+      On ticket triage, Gemini Nano in front of Claude Opus 5.5 answered 91% of messages on the
+      device and cut Claude's bill by 91%, at 93.0% held-out accuracy against 94.7% for Claude alone.</li>
+    <li><strong>A cascade beats the cloud only when the local model is right where the cloud is wrong.</strong>
+      With Gemini Nano that happened on content moderation against Claude (81.0% vs 76.0%) and
+      Gemini 4 Neon (82.0% vs 78.3%). Laya,
+      a model no more accurate on its own, did it on triage and moderation against every cloud,
+      because its confident answers were the ones Claude got wrong. <a href="#laya">Details</a>.</li>
     <li><strong>Calibrate against the cloud's accuracy, not a fixed number.</strong> A 95% target let
       the cascade trade accuracy for savings on a task where the cloud reached 99%.</li>
     <li><strong>Which cloud model you escalate to matters as much as the cascade.</strong> The same
-      classification cost $15, $172 or $1,582 per million runs, depending on the model.</li>
-    <li><strong>When the local model knows nothing the cloud doesn't, the cascade only saves money.</strong>
-      On intent detection it kept about a third of the runs on device at the cloud's accuracy, give or
-      take one example.</li>
+      classification cost $15, $1,690 or $3,872 per million runs, depending on the model.</li>
     <li><strong>A local model that learns from the cloud's answers takes over narrow tasks.</strong>
       Starting from nothing, it answered 86% of 1,500 support messages on the device at 99.7%
       accuracy, and it kept escalating where it couldn't tell. <a href="#learning">Details</a> ·
@@ -188,19 +191,22 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
 <main>
   <h2>What we learned</h2>
 
-  <h3>1. The cascade can beat the cloud, because the local model is sometimes right where the cloud is wrong</h3>
+  <h3>1. The built-in model keeps most runs on the device</h3>
   <p>
-    A cascade can only be as accurate as its two models allow. It gains accuracy when, among the
-    runs it keeps on device, the local model is right where the cloud model is wrong more often than
-    the reverse. On ticket triage, the local model (Laya, an open classification model running in
-    the browser) was right on 93% of messages on its own, and almost always right when it was very
-    sure. The 141 messages it answered at confidence ≥ 0.984 included 10 that Claude got wrong and
-    none that Claude got right and Laya didn't.
+    Gemini Nano ran through Chrome's DecisionModel API, which scores each option of a choice
+    question with the on-device model (its <code>language-model</code> backend). On ticket triage it
+    was right on 91.7% of messages on its own. Behind it, Claude answered only 9% of messages: the
+    cascade scored 93.0% on held-out data against 94.7% for Claude alone, for $187 per million runs
+    instead of $1,997. Against Jev, it kept 97% on device and lost 0.7 points.
   </p>
   <p>
-    Held out, the triage cascade gained 3.0 points over Claude, 3.3 over Gemini 3.8 Flash and 2.7
-    over Jev, while cutting each one's bill by 52–61%. On content moderation it gained 0.7–2.3
-    points and cut the bill by 78–82%.
+    Content moderation was harder for it (67.7% on its own): the cascade kept half the comments on
+    device in front of Jev, 1.7 points below Jev alone. Against Claude it gained 5.0 points on
+    held-out data (81.0% vs 76.0%) and cut the bill by 65%. Fitted on all 300 comments, the cascade
+    kept 213 on device; among those, Gemini Nano was right where Claude was wrong 51 times and the
+    other way round 31 times. Against Gemini 4 Neon it gained 3.7 points
+    (82.0% vs 78.3%) and cut the bill by 61%. Both LLMs read "toxic" more strictly than these labels
+    (see 6), and Gemini Nano reads it more like they do.
   </p>
 
   <h3>2. Calibrate against the cloud, not against a number</h3>
@@ -218,48 +224,47 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
     Every cloud call was priced from the tokens it actually used. Per million classifications:
   </p>
   <ul>
-    <li><strong>Claude Opus 5.5</strong>: $1,582–$2,301. The most accurate on ticket triage (94.3%).</li>
-    <li><strong>Gemini 3.8 Flash</strong>: $172–$230, about 9× cheaper than Opus at the same
-      accuracy on moderation and intents, 2.6 points behind on triage.</li>
+    <li><strong>Claude Opus 5.5</strong>: $1,690–$2,299. The most accurate on ticket triage (94.7%).</li>
+    <li><strong>Gemini 4 Neon</strong>: $2,545–$3,872, the most expensive here, although its list
+      prices per token are lower than Claude's. Even at its low thinking level it wrote 90–196
+      output tokens per answer, thinking included, against Claude's 13–17. 0.7 points behind Claude
+      on triage, 2.3 ahead on moderation, level on intents.</li>
     <li><strong>Jev 1.13</strong> (<a href="https://typesafe.ai">TypeSafe AI</a>), a classification
       model that answers typed questions with probabilities instead of generating text: $15–$20,
-      about 100× cheaper than Opus, and the closest to the moderation labels (83.7% against 76.0%
-      for both LLMs).</li>
+      about 100× cheaper than Opus, and the closest to the moderation labels (84.3% against 76.0%
+      for Claude and 78.3% for Neon).</li>
   </ul>
   <p>
     Because Jev reports its own confidence, it can be a cascade tier too. For intent detection, Jev
     first and Claude only when Jev is under 0.8 confident scored 99.7%, as accurate as Claude, for
-    $71 per million runs instead of $2,301. Adding a third tier everywhere (on-device → Jev →
-    Claude) helped less: on triage it reached 95.3% for $99, between Laya → Jev (95.0%, $8) and
-    Laya → Claude (97.3%, $967). Jev's confidence doesn't pick out the runs where Claude would do
-    better.
-  </p>
-  <p>
-    A cheaper cloud model shrinks what a cascade can save in dollars, not in share: Laya kept
-    72% of triage runs on device in front of Gemini and saved 61% of its bill.
+    $70 per million runs instead of $2,299. In the earlier Laya calibrations, adding a third tier
+    everywhere (on-device → Jev → Claude) helped less: on triage it reached 95.3% for $99, between
+    Laya → Jev (95.0%, $8) and Laya → Claude (97.3%, $967). Jev's confidence doesn't pick out the
+    runs where Claude would do better.
   </p>
 
-  <h3>4. When the local model has no edge, you save money and that's it</h3>
+  <h3>4. When the cloud is already right, you save money and that's it</h3>
   <p>
-    On intent detection, Laya was right on every message it was sure about, but so was every cloud
-    model. The cascade kept about a third of the runs on device at the cloud's accuracy, and on
-    held-out folds it lost one example in 300 against each cloud. That's the honest result for a
-    task the cloud already gets right: a 30–37% smaller bill with each single cloud model, and data that stays on the device for a
-    third of your users' requests.
+    On intent detection, Gemini Nano was right on 97.0% of messages on its own, and every cloud
+    model was right on 99–99.7%. The cascade kept 94–96% of the runs on device and, on held-out
+    folds, matched Jev and came within one example of Claude and of the Jev → Claude chain, at 4–30%
+    of their bills. Laya, right on 88.0% on its own, had kept only about a third on device. That's
+    the honest result for a task the cloud already gets right: a much smaller bill, and data that
+    stays on the device for nearly all of your users' requests.
   </p>
 
   <h3>5. Generation: the on-device model was fine, the judge wasn't</h3>
   <p>
     Belay also runs generation tasks: an on-device LLM writes structured output, and a judge model
     scores it. We extracted a calendar event (name, date, time, person, place) from 240 voice-assistant
-    requests with Gemini Nano through Chrome's Prompt API. Nano got 50.8% fully right, Claude
-    68.3% and Gemini 3.8 Flash 67.5% (the annotations are somewhat noisy, which caps everyone).
+    requests with Gemini Nano through Chrome's Prompt API. Nano got 49.2% fully right, Claude
+    69.2% and Gemini 4 Neon 67.9% (the annotations are somewhat noisy, which caps everyone).
   </p>
   <p>The hard part was knowing <em>which</em> of Nano's answers to trust:</p>
   <ul>
-    <li><strong>Laya as a judge</strong> ("does the answer contain exactly the details in the
-      request?") gave right and wrong extractions the same scores. The calibration kept about 1% of
-      runs on device (11% on held-out folds, 1.3 points below Claude).</li>
+    <li><strong>Gemini Nano as its own judge</strong>, through DecisionModel ("does the answer
+      contain exactly the details in the request?"), kept 8% of runs on device on held-out folds,
+      2.1 points below Claude. Laya as the judge had done no better (11%, 1.3 points below).</li>
     <li><strong>A verbatim check</strong> (every value appears in the request) passed 95% of Nano's
       extractions. Nano copies faithfully; its mistakes are which words make up the event.</li>
     <li><strong>Jev as a judge</strong> separated better and kept 12% of runs on device at about
@@ -268,10 +273,14 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
       mistakes are systematic: when all four runs agreed, Nano was right 88 times out of 143, Claude
       103 times. Combined with Jev, it kept 22% on device at 67.1%.</li>
   </ul>
+  <p class="small muted">
+    The verbatim, Jev and self-consistency results come from the earlier run (Chrome 154).
+  </p>
   <p>
-    For this task, a cheaper cloud model saves more than the cascade: Gemini 3.8 Flash cost $294
-    per million runs against $4,031 for Claude, within a point of its accuracy. Gemma 4 in Chrome
-    is the next local model to try; it needs a GPU, which our test machine didn't have.
+    Neither cloud is cheap for this task: $4,034 per million runs for Claude and $5,274 for Gemini 4
+    Neon, and the cascade kept only 6–8% on device in front of either. Jev answers choice and
+    yes/no questions only, so it can't extract. Gemma 4 in Chrome is the next local model to try;
+    it needs a GPU, which our test machine didn't have.
   </p>
 
   <h3>6. The labels are not the truth either</h3>
@@ -279,14 +288,15 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
     On content moderation (Civil Comments), Claude called 87 of 300 comments toxic; the labels say
     150. The dataset counts a comment as toxic when half its raters did, which includes sharp but
     civil criticism. Both LLMs read "rude enough to make someone leave the discussion" as a stricter
-    bar and scored 76.0%. Jev, a classifier, matched the labels better. Gemini also declined one
-    comment outright (<code>PROHIBITED_CONTENT</code>), which counts as a cloud error. A calibration
+    bar: Claude scored 76.0% and Gemini 4 Neon 78.3%. Jev, a classifier, matched the labels better.
+    (Gemini 3.8 Flash, in the earlier round, declined one comment outright as
+    <code>PROHIBITED_CONTENT</code>; Neon answered all of them.) A calibration
     measures agreement with <em>your</em> labels, so write the task's question to match them.
   </p>
 
   <h3>7. The report tells you how to fix the task</h3>
   <p>
-    The first ticket-triage calibration had 88.0% local accuracy. The report's "confident local
+    The first ticket-triage calibration, with Laya, had 88.0% local accuracy. The report's "confident local
     mistakes" table was mostly customer <em>claims</em> routed to <code>account</code>. Adding
     "claims against the company" to the <code>feedback</code> option's description raised local
     accuracy to 93.0%. (We chose that change by looking at the same examples, so treat the gain as
@@ -297,11 +307,51 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
   <p>
     Calibration runs the same browser code the app ships, in a real Chrome driven by Playwright.
     Getting Chrome's built-in models to download and run there took branded Google Chrome (not
-    Chromium or Chrome for Testing), removing several of Playwright's default switches, loading
-    extensions through the DevTools protocol, and a flag to run Gemini Nano on the CPU. The
-    <a href="https://github.com/swissspidy/belay/blob/main/docs/adr/0002-calibration-in-a-real-browser.md#8-built-in-ai-under-playwright">details are in ADR 0002</a>.
+    Chromium or Chrome for Testing, which report every built-in model as unavailable), removing
+    several of Playwright's default switches, and a flag to run Gemini Nano on the CPU. In Chrome
+    158–159, DecisionModel's <code>language-model</code> backend only runs on Chrome's CPU backend:
+    on some GPUs it reports "unavailable". The
+    <a href="https://github.com/swissspidy/belay/blob/main/docs/adr/0002-calibration-in-a-real-browser.md#8-built-in-ai-under-playwright">details are in ADR 0002</a>
+    and <a href="https://github.com/swissspidy/belay/blob/main/docs/adr/0010-decision-model-backends.md">ADR 0010</a>.
   </p>
 
+  <h2 id="laya">Laya and Gemini Nano: why the less eager model won on accuracy</h2>
+  <p>
+    The first round of these calibrations used Laya (<a href="https://huggingface.co/convaiinnovations/laya">convaiinnovations/laya</a>),
+    an open classification model, through the WebAI Studio extension. The second used Gemini Nano,
+    built into Chrome. On their own they were about as accurate: Laya was ahead on triage (93.0%
+    vs 91.7%) and moderation (70.7% vs 67.7%), Gemini Nano on intents (97.0% vs 88.0%). As
+    cascades they behaved very differently.
+  </p>
+  <ul>
+    <li><strong>Gemini Nano was sure of more, Laya of the right things.</strong> On triage, Gemini
+      Nano kept 91% of messages on device on held-out data and Laya 53%. Fitted on all 300
+      messages, Gemini Nano kept 262, and on those it and Claude were right and wrong on exactly the
+      same ones. Laya kept 141, and was right on 10 that Claude got wrong and on none the other way
+      round. Held out, the Laya cascade beat Claude by 3.0 points, and the Gemini Nano one fell 1.7
+      points short of it, at a fifth of the cost.</li>
+    <li><strong>A local model adds accuracy only where it disagrees with the cloud, and is right.</strong>
+      Gemini Nano's mistakes on triage looked like Claude's; Laya's didn't. On moderation against
+      Claude it was the other way round: Gemini Nano gained 5.0 points over Claude and Laya 0.7,
+      because Gemini Nano disagreed with Claude in the labels' direction more often.</li>
+    <li><strong>If the bill is what matters, the eager model wins.</strong> On intents and triage,
+      Gemini Nano cut the cloud bill three to five times further than Laya did.</li>
+  </ul>
+  <p>
+    Which you want depends on whether you are buying accuracy or savings, and a calibration on your
+    own data tells you which one you get. Held out, cost per million runs:
+  </p>
+</main>
+
+<div class="wide">
+  <div class="table-wrap"><table id="laya-table"></table></div>
+  <p class="caption">
+    Each example's default cloud. The cloud models were asked again in the second round, and their
+    answers vary a little between calls, so "Cloud alone" differs slightly between the rows.
+  </p>
+</div>
+
+<main>
   <h2 id="learning">A local model that learns from the cloud</h2>
   <p>
     Every escalation pays for a cloud answer, and a fixed on-device model throws it away.
@@ -373,17 +423,19 @@ footer { padding-top: 32px; padding-bottom: 56px; margin-top: 56px; border-top: 
       MASSIVE en-US utterances, 8 intents), event extraction (240 MASSIVE <code>calendar_set</code>
       requests, 5 fields). Sources and licenses are in
       <a href="https://github.com/swissspidy/belay/blob/main/examples/DATA-LICENSES.md">DATA-LICENSES.md</a>.</li>
-    <li><strong>On-device models.</strong> Laya (<a href="https://huggingface.co/convaiinnovations/laya">convaiinnovations/laya</a>,
-      Apache-2.0) through the Classifier API, via the WebAI Studio extension, for classification and as
-      the extraction judge. Gemini Nano through Chrome's Prompt API, on the CPU, for extraction.
-      All in Chrome, headless, driven by <code>belay calibrate</code>.</li>
-    <li><strong>Cloud models.</strong> Claude Opus 5.5 (effort low), Gemini 3.8 Flash (thinking low),
+    <li><strong>On-device models.</strong> Gemini Nano in Google Chrome 158.0.8127.88 on Linux (4
+      cores, 15 GB RAM, no GPU), on Chrome's CPU backend: through DecisionModel's
+      <code>language-model</code> backend for classification and as the extraction judge, and
+      through the Prompt API for extraction. Headed under Xvfb, driven by <code>belay calibrate</code>.
+      The earlier round used Laya (<a href="https://huggingface.co/convaiinnovations/laya">convaiinnovations/laya</a>,
+      Apache-2.0) through the WebAI Studio extension, and Gemini Nano in Chrome 154 for extraction.</li>
+    <li><strong>Cloud models.</strong> Claude Opus 5.5 (effort low), Gemini 4 Neon (thinking low),
       both with the answer constrained to a JSON Schema, and Jev 1.13 with typed choice and yes/no
       questions.</li>
     <li><strong>Cost.</strong> Each call is priced from the token usage the API reported, at list
-      prices: Claude $4 / $20 per million input / output tokens; Gemini 3.8 Flash $0.75 / $3.75
-      (its price through 2026; it doubles on January 1, 2027); Jev $0.042 per million input tokens,
-      output free. Checked September 29 and October 8, 2026.</li>
+      prices: Claude $4 / $20 per million input / output tokens; Gemini 4 Neon $3 / $15, thinking
+      tokens billed as output; Jev $0.042 per million input tokens, output free. Checked September
+      29 and December 1, 2026. The earlier round compared Gemini 3.8 Flash instead.</li>
     <li><strong>Threshold.</strong> The most accurate threshold (<code>target: 'max'</code>), ties to
       the one that keeps the most runs on device.</li>
     <li><strong>Held out.</strong> Thresholds fitted on four fifths of the examples and scored on the
@@ -428,7 +480,7 @@ npm install --save-dev @swissspidy/belay-calibrate playwright-core</code></pre>
 <script type="application/json" id="results-data">"__RESULTS__"</script>
 <script>
 (() => {
-  const results = JSON.parse(document.getElementById("results-data").textContent);
+  const { results, laya } = JSON.parse(document.getElementById("results-data").textContent);
   const COLORS = { claude: 'var(--claude)', gemini: 'var(--gemini)', jev: 'var(--jev)' };
   const SHORT = { claude: 'Claude', gemini: 'Gemini', jev: 'Jev' };
   const tasks = [...new Set(results.map((r) => r.task))];
@@ -454,13 +506,13 @@ npm install --save-dev @swissspidy/belay-calibrate playwright-core</code></pre>
   };
   const triage = find('ticket-triage', 'claude');
   if (triage) {
-    tile('Ticket triage, Claude Opus 5.5: accuracy', pts(triage.accuracy - triage.cloudAccuracy) + ' pts',
-      `${pct(triage.accuracy)} vs ${pct(triage.cloudAccuracy)} for Claude alone, at ${Math.round((triage.costPer1M / triage.cloudOnlyCostPer1M) * 100)}% of its cost`);
+    tile('Ticket triage, Claude Opus 5.5: cloud bill', '−' + Math.round((1 - triage.costPer1M / triage.cloudOnlyCostPer1M) * 100) + '%',
+      `${Math.round(triage.localShare * 100)}% of runs on device, at ${pct(triage.accuracy)} vs ${pct(triage.cloudAccuracy)} for Claude alone`);
   }
-  const mod = find('content-moderation', 'jev');
+  const mod = find('content-moderation', 'claude');
   if (mod) {
-    tile('Content moderation, Jev: cloud bill', '−' + Math.round((1 - mod.costPer1M / mod.cloudOnlyCostPer1M) * 100) + '%',
-      `and ${pts(mod.accuracy - mod.cloudAccuracy)} pts accuracy, with ${Math.round(mod.localShare * 100)}% of runs on device`);
+    tile('Content moderation, Claude Opus 5.5: accuracy', pts(mod.accuracy - mod.cloudAccuracy) + ' pts',
+      `${pct(mod.accuracy)} vs ${pct(mod.cloudAccuracy)} for Claude alone, at ${Math.round((mod.costPer1M / mod.cloudOnlyCostPer1M) * 100)}% of its cost`);
   }
   const chain = find('intent-detection', 'jev-claude');
   const claudeIntent = find('intent-detection', 'claude');
@@ -476,7 +528,9 @@ npm install --save-dev @swissspidy/belay-calibrate playwright-core</code></pre>
     const key = el('svg', { width: 18, height: 10, viewBox: '0 0 18 10' });
     key.append(el('line', { x1: 0, y1: 5, x2: 18, y2: 5, stroke: COLORS[c], 'stroke-width': 2, 'stroke-linecap': 'round' }));
     key.append(el('circle', { cx: 9, cy: 5, r: 4, fill: COLORS[c] }));
-    s.append(key, document.createTextNode(results.find((r) => r.cloud === c).cloudName));
+    const any = results.find((r) => r.cloud === c);
+    if (!any) continue;
+    s.append(key, document.createTextNode(any.cloudName));
     legend.append(s);
   }
   for (const [label, filled] of [['cloud alone', false], ['with Belay (held out)', true]]) {
@@ -587,6 +641,39 @@ npm install --save-dev @swissspidy/belay-calibrate playwright-core</code></pre>
     body.append(tr);
   }
   table.append(head, body);
+
+  // ---- Laya vs Gemini Nano -------------------------------------------------
+  const lt = document.getElementById('laya-table');
+  if (lt && laya.length) {
+    const lh = el('tr');
+    for (const [label, num] of [['Task', false], ['Cloud model', false], ['Cloud alone', true], ['Local model', false], ['Local only', true], ['With Belay', true], ['Cost / 1M', true], ['On device', true], ['Report', false]]) {
+      lh.append(el('th', num ? { class: 'num' } : {}, label));
+    }
+    const lb = el('tbody');
+    for (const old of laya) {
+      const now = find(old.task, old.cloud);
+      // For extraction both rounds generate with Gemini Nano, but in different Chrome builds (154 and
+      // 158), and the new judge reran generation: the rows differ in extractions and judge. The
+      // label names the judge, the one deliberate change.
+      const judge = old.task === 'event-extraction' ? ' judge' : '';
+      for (const [r, name] of [[old, 'Laya' + judge], [now, 'Gemini Nano' + judge]]) {
+        if (!r) continue;
+        const tr = el('tr', r === old ? { class: 'first' } : {});
+        tr.append(el('td', {}, r === old ? r.taskTitle : ''), el('td', {}, r === old ? r.cloudName : ''));
+        tr.append(el('td', { class: 'num' }, pct(r.cloudAccuracy)), el('td', {}, name), el('td', { class: 'num' }, pct(r.localAccuracy)));
+        const acc = el('td', { class: 'num' });
+        acc.append(el('span', { class: r.accuracy > r.cloudAccuracy + 1e-9 ? 'gain' : '' }, pct(r.accuracy)), document.createTextNode(` (${pts(r.accuracy - r.cloudAccuracy)})`));
+        tr.append(acc, el('td', { class: 'num' }, usd(r.costPer1M)), el('td', { class: 'num' }, Math.round(r.localShare * 100) + '%'));
+        const link = el('td');
+        link.append(el('a', { href: r.report }, 'report'));
+        tr.append(link);
+        lb.append(tr);
+      }
+    }
+    const lhead = el('thead');
+    lhead.append(lh);
+    lt.append(lhead, lb);
+  }
 })();
 </script>
 <script type="application/json" id="learn-data">"__LEARN__"</script>

@@ -18,6 +18,12 @@ export const intentSchema = {
   ],
 };
 
-export function createIntent({ cloud, calibration = '/belay.calibration.json' }) {
-  return task({ name: 'intent-detection', schema: intentSchema, context, local: classifierApi(), cloud, calibration, threshold: 0.9 });
+/**
+ * The DecisionModel backend this task is calibrated with. A calibration's threshold only holds for
+ * scores from the same backend, so the app and `belay.config.mjs` both use this (ADR 0010).
+ */
+export const LOCAL_BACKEND = 'language-model';
+
+export function createIntent({ cloud, calibration = '/belay.calibration.json', backend = LOCAL_BACKEND }) {
+  return task({ name: 'intent-detection', schema: intentSchema, context, local: classifierApi({ backend }), cloud, calibration, threshold: 0.9 });
 }

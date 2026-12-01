@@ -1,6 +1,6 @@
 /**
  * Simulates a three-tier cascade from the cached calibration outputs (no browser, no API calls):
- * Laya on device → Jev → Claude. Laya answers when its confidence ≥ t1; otherwise Jev is called
+ * Local model on device → Jev → Claude. The local model answers when its confidence ≥ t1; otherwise Jev is called
  * and answers when its own confidence ≥ t2; otherwise Claude answers (that run pays for both).
  *
  * Thresholds are chosen on four fifths of the examples and scored on the fifth (5-fold
@@ -30,7 +30,9 @@ async function samplesFor(name, cloud) {
     throw new Error(`${name}: output not cached; run npm run calibrate:all first`);
   };
   const backend = {
-    spec: { browser: config.local, judge: null, extension: 'extension' },
+    // The same cache namespace as the calibration: shared/extension.mjs loads the extension only
+    // when WEBAI_EXTENSION is set.
+    spec: { browser: config.local, judge: null, extension: process.env.WEBAI_EXTENSION ? 'extension' : null },
     info: async () => ({ runner: 'classifier-api' }),
     availability: notCached,
     prepare: notCached,
@@ -83,10 +85,10 @@ function route(rows, t1, t2, useJev) {
 const STRATEGIES = {
   'Claude alone': { t1: [NEVER], t2: [NEVER], useJev: false },
   'Jev alone': { t1: [NEVER], t2: [-1], useJev: true },
-  'Laya → Claude': { t1: 'local', t2: [NEVER], useJev: false },
-  'Laya → Jev': { t1: 'local', t2: [-1], useJev: true },
+  'Local → Claude': { t1: 'local', t2: [NEVER], useJev: false },
+  'Local → Jev': { t1: 'local', t2: [-1], useJev: true },
   'Jev → Claude': { t1: [NEVER], t2: 'jev', useJev: true },
-  'Laya → Jev → Claude': { t1: 'local', t2: 'jev', useJev: true },
+  'Local → Jev → Claude': { t1: 'local', t2: 'jev', useJev: true },
 };
 
 /** Picks thresholds on `train`: the most accurate, ties to the cheapest ('max'); or the cheapest at least as accurate as Claude alone ('claude'). */
@@ -128,7 +130,7 @@ const usd = (v) => `$${v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFi
 for (const name of TASKS) {
   const rows = await rowsFor(name);
   console.log(`\n## ${name} (held out, ${FOLDS}-fold)\n`);
-  console.log('| Strategy | Goal | Accuracy | Laya | Jev | Claude | Cloud cost per 1M runs | Thresholds (fitted on all) |');
+  console.log('| Strategy | Goal | Accuracy | Local | Jev | Claude | Cloud cost per 1M runs | Thresholds (fitted on all) |');
   console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const [label, strategy] of Object.entries(STRATEGIES)) {
     const tunable = strategy.t1 === 'local' || strategy.t2 === 'jev';

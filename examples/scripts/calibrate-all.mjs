@@ -4,7 +4,9 @@
  * app loads; every other cloud writes belay.calibration.<cloud>.json and belay-report.<cloud>.html
  * for comparison. Local outputs come from each example's cache.
  *
- *   node scripts/calibrate-all.mjs [--cloud <cloud>] [task ...]
+ *   node scripts/calibrate-all.mjs [--cloud <cloud>] [--headed] [task ...]
+ *
+ * `--headed` is passed to `belay calibrate`: Gemini Nano runs there (under xvfb-run on a server).
  */
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -24,7 +26,14 @@ const TASKS = {
 const args = process.argv.slice(2);
 const cloudFlag = args.indexOf('--cloud');
 const onlyCloud = cloudFlag >= 0 ? args.splice(cloudFlag, 2)[1] : null;
-const only = args;
+// `--headed` is for `belay calibrate`; anything else must be a task name.
+const headed = args.includes('--headed');
+const only = args.filter((arg) => arg !== '--headed');
+const unknown = only.filter((arg) => !(arg in TASKS));
+if (unknown.length) {
+  console.error(`Unknown task or option: ${unknown.join(', ')} (tasks: ${Object.keys(TASKS).join(', ')})`);
+  process.exit(1);
+}
 const known = new Set(Object.values(TASKS).flat());
 if (cloudFlag >= 0 && !known.has(onlyCloud)) {
   console.error(`--cloud must be one of ${[...known].join(', ')}; got ${onlyCloud === undefined ? 'nothing' : `"${onlyCloud}"`}`);
@@ -40,7 +49,7 @@ for (const [name, clouds] of Object.entries(TASKS)) {
     console.log(`\n== ${name} × ${cloud}${i === 0 ? ' (used by the app)' : ''}`);
     const run = spawnSync(
       process.execPath,
-      [bin, 'calibrate', '--task', name, '--data', 'examples.jsonl', '--out', `belay.calibration${suffix}.json`, '--report', `belay-report${suffix}.html`],
+      [bin, 'calibrate', '--task', name, '--data', 'examples.jsonl', '--out', `belay.calibration${suffix}.json`, '--report', `belay-report${suffix}.html`, ...(headed ? ['--headed'] : [])],
       { cwd: join(root, name), env: { ...process.env, BELAY_CLOUD: cloud }, stdio: 'inherit' },
     );
     // Exit code 2 means "target not met": the files are still written.

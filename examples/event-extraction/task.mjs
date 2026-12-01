@@ -50,17 +50,23 @@ export function sameEvent(value, expected) {
 }
 
 /**
+ * The DecisionModel backend this task is calibrated with. A calibration's threshold only holds for
+ * scores from the same backend, so the app and `belay.config.mjs` both use this (ADR 0010).
+ */
+export const LOCAL_BACKEND = 'language-model';
+
+/**
  * The app side. The Prompt API writes the extraction on device; a Classifier API judge scores it.
  *
- * @param {{ cloud: import('@swissspidy/belay-core').CloudRunner, calibration?: string | object }} options
+ * @param {{ cloud: import('@swissspidy/belay-core').CloudRunner, calibration?: string | object, backend?: string }} options
  */
-export function createExtraction({ cloud, calibration = '/belay.calibration.json' }) {
+export function createExtraction({ cloud, calibration = '/belay.calibration.json', backend = LOCAL_BACKEND }) {
   return task({
     name: 'event-extraction',
     schema: extractionSchema,
     context,
     local: promptApi(),
-    judge: classifierJudge({ question: JUDGE_QUESTION }),
+    judge: classifierJudge({ question: JUDGE_QUESTION, backend }),
     cloud,
     calibration,
     threshold: 0.9,

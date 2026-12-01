@@ -27,8 +27,9 @@ Starting with the learned classifier? [`learned-quickstart`](learned-quickstart)
 [below](#learned-classifier) for how it does on these datasets.
 
 `event-extraction` is the generation example: Gemini Nano (Chrome's Prompt API) writes the JSON,
-and a Laya judge (the Classifier API) scores it. On this data the judge doesn't separate right
-from wrong extractions, so the calibration keeps almost everything in the cloud. The
+and Chrome's DecisionModel with the same Gemini Nano (`language-model` backend) judges it. On this
+data the judge doesn't separate right from wrong extractions, so the calibration keeps almost
+everything in the cloud. The
 [report](event-extraction/belay-report.html) shows why.
 
 ## Running a calibration
@@ -36,12 +37,15 @@ from wrong extractions, so the calibration keeps almost everything in the cloud.
 ```sh
 npm install && npm run build      # from the repository root
 
-# Local model: the WebAI Studio extension, which polyfills the Classifier API with Laya.
-# Build it from https://github.com/etiennenoel/web-ai.studio/tree/master/extension (npm run package)
-export WEBAI_EXTENSION=/path/to/web-ai.studio/extension/release
-
-# Event extraction also uses Gemini Nano through Chrome's Prompt API (see "Gemini Nano" below).
-export BELAY_FORCE_CPU=1          # no supported GPU: run it on the CPU (16 GB RAM, 4 cores)
+# Local model: Gemini Nano in Google Chrome, through DecisionModel (`language-model` backend) and,
+# for event extraction, the Prompt API. The language-model backend runs on Chrome's CPU backend
+# (it reports "unavailable" on some GPUs in Chrome 158–159; see ADR 0010):
+export BELAY_FORCE_CPU=1          # 16 GB RAM, 4 cores; the calibrations here ran with 15 GB
+export BELAY_CHROME=/opt/google/chrome/google-chrome   # Google Chrome; Chrome for Testing has no Gemini Nano
+# Gemini Nano runs headed: pass --headed as below (and use xvfb-run on a server).
+# The earlier calibrations used Laya through the WebAI Studio extension instead
+# (https://github.com/etiennenoel/web-ai.studio/tree/master/extension, npm run package):
+# export WEBAI_EXTENSION=/path/to/web-ai.studio/extension/release, and drop `backend` from the configs.
 
 # Cloud model: Claude, Gemini and/or Jev, if you have credentials…
 export ANTHROPIC_API_KEY=…         # Claude
@@ -50,16 +54,16 @@ export JEV_API_KEY=…               # TypeSafe AI's Jev (TYPESAFE_API_KEY works
 # …otherwise the reference labels (a perfect cloud, an upper bound; see below):
 export BELAY_CLOUD=reference
 
-npm run calibrate:triage --workspace examples       # or calibrate:moderation, :intent, :extraction
-npm run calibrate:all --workspace examples          # every task against every cloud
-node scripts/calibrate-all.mjs --cloud gemini       # (in examples/) only one cloud
+npm run calibrate:triage --workspace examples -- --headed   # or calibrate:moderation, :intent, :extraction
+npm run calibrate:all --workspace examples -- --headed      # every task against every cloud
+node scripts/calibrate-all.mjs --cloud gemini --headed   # (in examples/) only one cloud
 ```
 
 Each example uses the cloud that suited it best: Claude for ticket triage and event extraction
 (Jev can't produce structured output), Jev for content moderation, and Jev → Claude
 (`jevThenClaude()`: Claude only where Jev's confidence is below 0.8) for intent detection. Gemini
-3.8 Flash is compared on every task; it is about 9× cheaper than Claude Opus 5.5 here and, for
-extraction, within a point of its accuracy. `BELAY_CLOUD=claude|gemini|jev|jev-claude|reference` overrides it; without
+4 Neon is compared on every task; it costs 1.1–2.3× as much as Claude Opus 5.5 here, because it
+writes more output tokens per answer. `BELAY_CLOUD=claude|gemini|jev|jev-claude|reference` overrides it; without
 credentials for an example's cloud, the reference labels stand in.
 
 Each script runs `belay calibrate` inside the example's directory. That directory then holds
