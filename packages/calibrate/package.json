@@ -55,8 +55,8 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^26.6.7",
-    "playwright-core": "^1.65.1"
+    "@types/node": "^26.6.11",
+    "playwright-core": "^1.65.2"
   },
   "scripts": {
     "build": "tsc -b",
